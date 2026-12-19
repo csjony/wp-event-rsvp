@@ -1,0 +1,27 @@
+{
+    "name": "csjony/wp-event-rsvp",
+    "description": "WordPress plugin for event RSVPs with capacity limits, a block, a shortcode and a REST API.",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "php": ">=8.1"
+    },
+    "config": {
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true,
+            "johnpbloch/wordpress-core-installer": false
+        },
+        "sort-packages": true
+    },
+    "scripts": {
+        "test": "phpunit",
+        "lint": "phpcs"
+    },
+    "require-dev": {
+        "johnpbloch/wordpress-core": "*",
+        "phpunit/phpunit": "*",
+        "wp-coding-standards/wpcs": "*",
+        "wp-phpunit/wp-phpunit": "*",
+        "yoast/phpunit-polyfills": "*"
+    }
+}

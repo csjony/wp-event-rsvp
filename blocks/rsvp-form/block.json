@@ -1,0 +1,15 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "event-rsvp/form",
+	"title": "RSVP form",
+	"category": "widgets",
+	"icon": "calendar-alt",
+	"description": "The RSVP form for an event, with seats left.",
+	"textdomain": "event-rsvp",
+	"attributes": {
+		"eventId": { "type": "integer", "default": 0 }
+	},
+	"supports": { "html": false },
+	"editorScript": "file:./index.js"
+}

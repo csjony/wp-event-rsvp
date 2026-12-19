@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<ruleset name="event-rsvp">
+	<description>WordPress coding standards for the plugin.</description>
+	<file>.</file>
+	<exclude-pattern>vendor/*</exclude-pattern>
+	<exclude-pattern>tests/*</exclude-pattern>
+	<exclude-pattern>*.js</exclude-pattern>
+	<arg name="extensions" value="php"/>
+	<arg value="sp"/>
+
+	<rule ref="WordPress">
+		<!-- Files hold classes named in the WordPress style; namespaces keep them apart. -->
+		<exclude name="WordPress.Files.FileName.InvalidClassFileName"/>
+		<!-- Queries hit our own table, which has no object cache layer to go through. -->
+		<exclude name="WordPress.DB.DirectDatabaseQuery"/>
+	</rule>
+	<!-- index.asset.php is the name WordPress looks for next to a block's script. -->
+	<rule ref="WordPress.Files.FileName.NotHyphenatedLowercase">
+		<exclude-pattern>blocks/*/index.asset.php</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array" value="event-rsvp"/>
+		</properties>
+	</rule>
+	<config name="minimum_wp_version" value="6.6"/>
+</ruleset>
