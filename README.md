@@ -10,7 +10,7 @@ A WordPress plugin for event RSVPs: seat limits, a waiting list that moves up wh
 - **No overbooking.** Seats are counted under a per-event MySQL lock (`GET_LOCK`), so two people can't take the last seat at the same moment. Over capacity, responses go on a waiting list; a cancellation confirms the next people who fit, including a smaller party further down.
 - **Security.** Nonces on every form and admin action, capability checks (`edit_post`) on organiser data, everything printed through `esc_html`/`esc_attr`/`esc_url`, every query through `$wpdb->prepare`, a honeypot for bots, cancel tokens stored as SHA-256 hashes and only ever sent by email, and CSV cells that start with `=`, `+`, `-` or `@` neutralised so spreadsheets don't run them as formulas.
 - **Tests on real WordPress.** 15 PHPUnit integration tests run against WordPress 7.2 and MySQL 8.4 with the official WordPress test library: capacity and waiting list, cancellation, duplicate and closed-event rules, REST permissions, the nonce check, the block, emails and CSV escaping.
-- **WordPress Coding Standards** (WPCS 3) clean, checked in CI on PHP 8.2 and 8.3. CI also builds the installable plugin zip.
+- **WordPress Coding Standards** (WPCS 3) clean, checked in CI on PHP 8.3 and 8.4 (PHPUnit 12 needs 8.3; the plugin itself runs on 8.1+). CI also builds the installable plugin zip.
 
 ## Use it
 
