@@ -5,7 +5,7 @@
  * Version:           0.1.0
  * Requires at least: 6.6
  * Requires PHP:      8.1
- * Author:            Md Jamshedul Hoque
+ * Author:            Md. Jamshedul Hoque
  * License:           GPL-2.0-or-later
  * Text Domain:       event-rsvp
  *
