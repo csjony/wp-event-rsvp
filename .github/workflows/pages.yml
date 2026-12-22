@@ -31,7 +31,9 @@ jobs:
             --mount=./build/event-rsvp:/wordpress/wp-content/plugins/event-rsvp \
             --mount=./demo/demo-seed.php:/wordpress/wp-content/mu-plugins/event-rsvp-demo-seed.php \
             --blueprint=./demo/blueprint.ci.json --login > playground.log 2>&1 &
-          for i in $(seq 1 120); do curl -fs -o /dev/null http://127.0.0.1:9400/ && break; sleep 2; done
+          # The first start downloads WordPress and runs the blueprint, which takes a few minutes.
+          for i in $(seq 1 300); do grep -qiE "ready|running on" playground.log && break; sleep 2; done
+          cat playground.log
           curl -sS http://127.0.0.1:9400/events/community-code-night/ -o page.html || true
           grep -q "seats left" page.html || { tail -60 playground.log; head -c 2000 page.html; exit 1; }
       - name: Screenshots
