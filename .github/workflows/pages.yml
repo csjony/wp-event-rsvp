@@ -34,7 +34,7 @@ jobs:
           # The first start downloads WordPress and runs the blueprint, which takes a few minutes.
           for i in $(seq 1 300); do grep -qiE "ready|running on" playground.log && break; sleep 2; done
           cat playground.log
-          curl -sSL -w "HTTP %{http_code} %{url_effective}\n" "http://127.0.0.1:9400/?rsvp_event=community-code-night" -o page.html || true
+          curl -sSL -c cj.txt -b cj.txt -w "HTTP %{http_code} %{url_effective}\n" "http://127.0.0.1:9400/?rsvp_event=community-code-night" -o page.html || true
           grep -q "seats left" page.html || { head -c 3000 page.html; exit 1; }
       - name: Screenshots
         run: |
