@@ -1,0 +1,51 @@
+name: Demo site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build the plugin zip
+        run: |
+          mkdir -p build/event-rsvp
+          cp -r wp-event-rsvp.php uninstall.php readme.txt includes blocks build/event-rsvp/
+          (cd build && zip -qr event-rsvp.zip event-rsvp)
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Start WordPress Playground with the plugin
+        run: |
+          npx --yes @wp-playground/cli@3 server --port=9400 \
+            --mount=./build/event-rsvp:/wordpress/wp-content/plugins/event-rsvp \
+            --mount=./demo/demo-seed.php:/wordpress/wp-content/mu-plugins/event-rsvp-demo-seed.php \
+            --blueprint=./demo/blueprint.ci.json --login > playground.log 2>&1 &
+          for i in $(seq 1 90); do curl -fs http://127.0.0.1:9400/ >/dev/null && break; sleep 2; done
+          curl -fs http://127.0.0.1:9400/events/community-code-night/ | grep -q "seats left" || { cat playground.log; exit 1; }
+      - name: Screenshots
+        run: |
+          npm i --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+          mkdir -p site/shots
+          node .github/scripts/shots.mjs http://127.0.0.1:9400 site/shots || { tail -50 playground.log; exit 1; }
+      - name: Publish to GitHub Pages
+        if: github.ref == 'refs/heads/main'
+        run: |
+          cp demo/index.html demo/demo.css demo/blueprint.json demo/demo-seed.php build/event-rsvp.zip site/
+          cd site
+          touch .nojekyll
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898283+github-actions[bot]@users.noreply.github.com" commit -qm "Demo site for ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages

@@ -4,6 +4,14 @@ A WordPress plugin for event RSVPs: seat limits, a waiting list that moves up wh
 
 > Portfolio project, built with AI-assisted engineering.
 
+## Live demo
+
+**[Try it in WordPress Playground](https://csjony.github.io/wp-event-rsvp/)**: a real WordPress running in your browser with this plugin and two seeded events, one with seats left and one already full, so new replies go on the waiting list. You're signed in as the organiser, so the dashboard and CSV export work too.
+
+[![An event page with the RSVP block](https://csjony.github.io/wp-event-rsvp/shots/event.png)](https://csjony.github.io/wp-event-rsvp/)
+
+The plugin uses MySQL named locks for seat counting and skips them on SQLite (which Playground uses), where writes are already serialised.
+
 ## What it shows
 
 - **WordPress the way core does it.** A custom post type with registered meta, a custom table created with `dbDelta` and versioned upgrades, a dynamic block (`block.json`, server-side render, no build step), a shortcode, `admin-post.php` handlers, REST routes with argument schemas, an admin meta box and list column, i18n throughout, and an `uninstall.php` that cleans up.

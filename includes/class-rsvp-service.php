@@ -46,8 +46,7 @@ class Rsvp_Service {
 		}
 
 		$lock = 'event_rsvp_' . $event_id;
-		// A MySQL named lock, not a transaction, so it works inside WordPress's own test transactions.
-		if ( 1 !== (int) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 5)', $lock ) ) ) {
+		if ( ! self::lock( $lock ) ) {
 			return new \WP_Error( 'rsvp_busy', __( 'Lots of people are responding right now. Please try again.', 'event-rsvp' ), array( 'status' => 503 ) );
 		}
 
@@ -79,7 +78,7 @@ class Rsvp_Service {
 				$id = (int) $wpdb->insert_id;
 			}
 		} finally {
-			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
+			self::unlock( $lock );
 		}
 
 		/**
@@ -135,7 +134,7 @@ class Rsvp_Service {
 		$capacity = Event_Post_Type::capacity( $event_id );
 		$table    = Schema::table();
 		$lock     = 'event_rsvp_' . $event_id;
-		if ( 1 !== (int) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 5)', $lock ) ) ) {
+		if ( ! self::lock( $lock ) ) {
 			return;
 		}
 		try {
@@ -151,8 +150,45 @@ class Rsvp_Service {
 				do_action( 'event_rsvp_promoted', (int) $row->id, $event_id );
 			}
 		} finally {
-			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
+			self::unlock( $lock );
 		}
+	}
+
+	/**
+	 * Takes the per-event lock that keeps two people from taking the last seat.
+	 *
+	 * On MySQL this is a named lock, not a transaction, so it also works inside
+	 * WordPress's own test transactions. On SQLite (the official SQLite
+	 * integration, used by WordPress Playground) writes are already serialised,
+	 * so there is nothing to take.
+	 *
+	 * @param string $name Lock name.
+	 */
+	private static function lock( string $name ): bool {
+		global $wpdb;
+		if ( self::on_sqlite() ) {
+			return true;
+		}
+		return 1 === (int) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 5)', $name ) );
+	}
+
+	/**
+	 * Releases a lock taken with lock().
+	 *
+	 * @param string $name Lock name.
+	 */
+	private static function unlock( string $name ): void {
+		global $wpdb;
+		if ( ! self::on_sqlite() ) {
+			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $name ) );
+		}
+	}
+
+	/**
+	 * Whether WordPress runs on the SQLite database integration.
+	 */
+	private static function on_sqlite(): bool {
+		return defined( 'DB_ENGINE' ) && 'sqlite' === DB_ENGINE;
 	}
 
 	/**

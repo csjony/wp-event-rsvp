@@ -1,0 +1,10 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "landingPage": "/events/community-code-night/",
+  "preferredVersions": { "php": "8.3", "wp": "latest" },
+  "steps": [
+    { "step": "setSiteOptions", "options": { "blogname": "Northside Tech Meetups", "permalink_structure": "/%postname%/" } },
+    { "step": "activatePlugin", "pluginPath": "event-rsvp/wp-event-rsvp.php" },
+    { "step": "runPHP", "code": "<?php require '/wordpress/wp-load.php'; event_rsvp_demo_seed();" }
+  ]
+}
