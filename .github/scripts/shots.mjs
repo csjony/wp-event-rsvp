@@ -7,11 +7,11 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 });
 const errors = [];
 
-await page.goto(`${site}/events/community-code-night/`);
+await page.goto(`${site}/?rsvp_event=community-code-night`);
 await page.getByText('seats left').waitFor({ timeout: 60_000 });
 await page.screenshot({ path: `${out}/event.png` });
 
-await page.goto(`${site}/events/accessibility-clinic/`);
+await page.goto(`${site}/?rsvp_event=accessibility-clinic`);
 await page.getByLabel('Name').fill('Sam Taylor');
 await page.getByLabel('Email').fill('sam.taylor@example.com');
 await page.getByRole('button', { name: 'RSVP' }).click();
