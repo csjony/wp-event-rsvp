@@ -24,15 +24,16 @@ jobs:
           (cd build && zip -qr event-rsvp.zip event-rsvp)
       - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version: 24
       - name: Start WordPress Playground with the plugin
         run: |
           npx --yes @wp-playground/cli@3 server --port=9400 \
             --mount=./build/event-rsvp:/wordpress/wp-content/plugins/event-rsvp \
             --mount=./demo/demo-seed.php:/wordpress/wp-content/mu-plugins/event-rsvp-demo-seed.php \
             --blueprint=./demo/blueprint.ci.json --login > playground.log 2>&1 &
-          for i in $(seq 1 90); do curl -fs http://127.0.0.1:9400/ >/dev/null && break; sleep 2; done
-          curl -fs http://127.0.0.1:9400/events/community-code-night/ | grep -q "seats left" || { cat playground.log; exit 1; }
+          for i in $(seq 1 120); do curl -fs -o /dev/null http://127.0.0.1:9400/ && break; sleep 2; done
+          curl -sS http://127.0.0.1:9400/events/community-code-night/ -o page.html || true
+          grep -q "seats left" page.html || { tail -60 playground.log; head -c 2000 page.html; exit 1; }
       - name: Screenshots
         run: |
           npm i --no-save playwright@1.63.0
