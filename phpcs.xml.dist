@@ -4,6 +4,8 @@
 	<file>.</file>
 	<exclude-pattern>vendor/*</exclude-pattern>
 	<exclude-pattern>tests/*</exclude-pattern>
+	<!-- Demo glue for WordPress Playground, not shipped in the plugin zip. -->
+	<exclude-pattern>demo/*</exclude-pattern>
 	<exclude-pattern>*.js</exclude-pattern>
 	<arg name="extensions" value="php"/>
 	<arg value="sp"/>
