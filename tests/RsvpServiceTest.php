@@ -27,6 +27,8 @@ class RsvpServiceTest extends Rsvp_Test_Case {
 				'taken'      => 3,
 				'remaining'  => 0,
 				'waitlisted' => 1,
+				'checked_in' => 0,
+				'cancelled'  => 0,
 			),
 			Rsvp_Service::summary( $event )
 		);
@@ -92,5 +94,59 @@ class RsvpServiceTest extends Rsvp_Test_Case {
 
 		$this->assertWPError( Rsvp_Service::cancel( $event, 'wrong-token' ) );
 		$this->assertWPError( Rsvp_Service::cancel( $this->event(), $ana['token'] ) );
+	}
+
+	public function test_waiting_list_positions_and_the_note(): void {
+		$event = $this->event( 1 );
+		Rsvp_Service::respond( $event, 'Ana', 'ana@example.com' );
+		$ben = Rsvp_Service::respond( $event, 'Ben', 'ben@example.com', 0, "Step-free access, please.\nThanks!" );
+		$cy  = Rsvp_Service::respond( $event, 'Cy', 'cy@example.com' );
+
+		$this->assertSame( 1, $ben['position'] );
+		$this->assertSame( 2, $cy['position'] );
+		$this->assertSame( "Step-free access, please.\nThanks!", Rsvp_Service::find( $event, $ben['id'] )->note );
+
+		$long = Rsvp_Service::respond( $event, 'Di', 'di@example.com', 0, str_repeat( 'x', 900 ) );
+		$this->assertSame( Rsvp_Service::NOTE_LENGTH, strlen( Rsvp_Service::find( $event, $long['id'] )->note ) );
+	}
+
+	public function test_check_in_counts_the_whole_party_and_only_confirmed_people(): void {
+		$event = $this->event( 3 );
+		$ana   = Rsvp_Service::respond( $event, 'Ana', 'ana@example.com', 2 );
+		$ben   = Rsvp_Service::respond( $event, 'Ben', 'ben@example.com' );
+
+		$this->assertNotNull( Rsvp_Service::check_in( $event, $ana['id'] )->checked_in_at );
+		$this->assertSame( 3, Rsvp_Service::summary( $event )['checked_in'] );
+		$this->assertSame( 'rsvp_not_confirmed', Rsvp_Service::check_in( $event, $ben['id'] )->get_error_code() );
+
+		$this->assertNull( Rsvp_Service::check_in( $event, $ana['id'], false )->checked_in_at );
+		$this->assertSame( 0, Rsvp_Service::summary( $event )['checked_in'] );
+		$this->assertSame( 'rsvp_not_found', Rsvp_Service::check_in( $this->event(), $ana['id'] )->get_error_code() );
+	}
+
+	public function test_organisers_can_confirm_over_the_limit_or_cancel_and_promote(): void {
+		$event    = $this->event( 1 );
+		$promoted = array();
+		add_action(
+			'event_rsvp_promoted',
+			static function ( $id ) use ( &$promoted ) {
+				$promoted[] = $id;
+			}
+		);
+		$ana = Rsvp_Service::respond( $event, 'Ana', 'ana@example.com' );
+		$ben = Rsvp_Service::respond( $event, 'Ben', 'ben@example.com' );
+		$cy  = Rsvp_Service::respond( $event, 'Cy', 'cy@example.com' );
+
+		$this->assertTrue( Rsvp_Service::confirm( $event, $ben['id'] ) );
+		$this->assertSame( 2, Rsvp_Service::summary( $event )['taken'] );
+		$this->assertWPError( Rsvp_Service::confirm( $event, $ana['id'] ) );
+
+		$this->assertTrue( Rsvp_Service::cancel_by_organiser( $event, $ana['id'] ) );
+		$this->assertTrue( Rsvp_Service::cancel_by_organiser( $event, $ben['id'] ) );
+		$statuses = wp_list_pluck( Rsvp_Service::responses( $event ), 'status', 'email' );
+		$this->assertSame( 'confirmed', $statuses['cy@example.com'] );
+		$this->assertSame( array( $ben['id'], $cy['id'] ), $promoted );
+		$this->assertSame( 2, Rsvp_Service::summary( $event )['cancelled'] );
+		$this->assertCount( 1, Rsvp_Service::responses( $event, '', 'CY@' ) );
 	}
 }

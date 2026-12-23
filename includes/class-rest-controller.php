@@ -71,6 +71,33 @@ class Rest_Controller {
 							'maximum' => Rsvp_Service::MAX_GUESTS,
 							'default' => 0,
 						),
+						'note'   => array(
+							'type'      => 'string',
+							'maxLength' => Rsvp_Service::NOTE_LENGTH,
+							'default'   => '',
+						),
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE_V1,
+			'/events/(?P<id>\d+)/responses/(?P<response>\d+)/check-in',
+			array(
+				'methods'             => \WP_REST_Server::EDITABLE,
+				'callback'            => array( self::class, 'check_in' ),
+				// For a door app run by the organisers.
+				'permission_callback' => static fn( \WP_REST_Request $r ) => current_user_can( 'edit_post', (int) $r['id'] ),
+				'args'                => $id_arg + array(
+					'response'   => array(
+						'type'     => 'integer',
+						'required' => true,
+						'minimum'  => 1,
+					),
+					'checked_in' => array(
+						'type'    => 'boolean',
+						'default' => true,
 					),
 				),
 			)
@@ -97,18 +124,35 @@ class Rest_Controller {
 	 * @param \WP_REST_Request $request Request.
 	 */
 	public static function responses( \WP_REST_Request $request ) {
-		$rows = array_map(
-			static fn( $r ) => array(
-				'id'         => (int) $r->id,
-				'name'       => $r->name,
-				'email'      => $r->email,
-				'guests'     => (int) $r->guests,
-				'status'     => $r->status,
-				'created_at' => mysql_to_rfc3339( $r->created_at ),
-			),
-			Rsvp_Service::responses( (int) $request['id'] )
+		return rest_ensure_response( array_map( array( self::class, 'prepare' ), Rsvp_Service::responses( (int) $request['id'] ) ) );
+	}
+
+	/**
+	 * Marks someone as arrived, or undoes it.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 */
+	public static function check_in( \WP_REST_Request $request ) {
+		$row = Rsvp_Service::check_in( (int) $request['id'], (int) $request['response'], (bool) $request['checked_in'] );
+		return is_wp_error( $row ) ? $row : rest_ensure_response( self::prepare( $row ) );
+	}
+
+	/**
+	 * One response as JSON.
+	 *
+	 * @param object $r Row.
+	 */
+	private static function prepare( object $r ): array {
+		return array(
+			'id'            => (int) $r->id,
+			'name'          => $r->name,
+			'email'         => $r->email,
+			'guests'        => (int) $r->guests,
+			'status'        => $r->status,
+			'note'          => (string) $r->note,
+			'created_at'    => mysql_to_rfc3339( $r->created_at ),
+			'checked_in_at' => $r->checked_in_at ? mysql_to_rfc3339( $r->checked_in_at ) : null,
 		);
-		return rest_ensure_response( $rows );
 	}
 
 	/**
@@ -117,10 +161,15 @@ class Rest_Controller {
 	 * @param \WP_REST_Request $request Request.
 	 */
 	public static function create( \WP_REST_Request $request ) {
-		$result = Rsvp_Service::respond( (int) $request['id'], (string) $request['name'], (string) $request['email'], (int) $request['guests'] );
+		$result = Rsvp_Service::respond( (int) $request['id'], (string) $request['name'], (string) $request['email'], (int) $request['guests'], (string) $request['note'] );
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
-		return new \WP_REST_Response( array( 'status' => $result['status'] ), 201 );
+		Notifications::confirmation( (int) $request['id'], $result );
+		$body = array( 'status' => $result['status'] );
+		if ( $result['position'] ) {
+			$body['position'] = $result['position'];
+		}
+		return new \WP_REST_Response( $body, 201 );
 	}
 }

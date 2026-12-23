@@ -1,0 +1,311 @@
+/* Event RSVP admin: seats bars, status pills, the attendee screen and the dashboard widget. */
+
+.rsvp-meter {
+	display: grid;
+	gap: 4px;
+	max-width: 260px;
+	margin-bottom: 4px;
+}
+
+.rsvp-meter__bar {
+	display: block;
+	height: 8px;
+	overflow: hidden;
+	border-radius: 99px;
+	background: #e2e4e7;
+}
+
+.rsvp-meter__bar i {
+	display: block;
+	height: 100%;
+	border-radius: inherit;
+	background: #2271b1;
+}
+
+.rsvp-meter.is-full .rsvp-meter__bar i,
+.rsvp-meter__bar.is-full i {
+	background: #dba617;
+}
+
+.rsvp-meter__label {
+	color: #50575e;
+	font-size: 12px;
+}
+
+.rsvp-pill {
+	display: inline-block;
+	padding: 1px 9px;
+	border-radius: 99px;
+	background: #f0f0f1;
+	color: #3c434a;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 20px;
+	white-space: nowrap;
+}
+
+.rsvp-pill.is-confirmed {
+	background: #e6f4ea;
+	color: #0a6b2d;
+}
+
+.rsvp-pill.is-waitlisted,
+.rsvp-pill.is-waiting {
+	background: #fcf3dc;
+	color: #8a5a00;
+}
+
+.rsvp-pill.is-cancelled {
+	background: #f6e3e3;
+	color: #8a2424;
+}
+
+.column-starts .is-past {
+	color: #8c8f94;
+}
+
+.column-rsvps {
+	width: 22%;
+}
+
+/* Attendees screen */
+
+.rsvp-picker {
+	display: inline-block;
+	margin-left: 10px;
+	vertical-align: 2px;
+}
+
+.rsvp-picker select {
+	min-width: 320px;
+}
+
+.rsvp-event-head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 24px;
+	align-items: flex-end;
+	justify-content: space-between;
+	margin: 18px 0 14px;
+}
+
+.rsvp-event-head h2 {
+	margin: 0 0 4px;
+	font-size: 22px;
+}
+
+.rsvp-event-head p {
+	margin: 0;
+	color: #50575e;
+}
+
+.rsvp-cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+	gap: 12px;
+	margin-bottom: 18px;
+}
+
+.rsvp-card {
+	display: grid;
+	gap: 6px;
+	padding: 14px 16px;
+	border: 1px solid #dcdcde;
+	border-radius: 8px;
+	background: #fff;
+}
+
+.rsvp-card > span:first-child {
+	color: #50575e;
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: 0.03em;
+	text-transform: uppercase;
+}
+
+.rsvp-card b {
+	font-size: 26px;
+	font-weight: 600;
+	line-height: 1.15;
+}
+
+.rsvp-card small {
+	color: #646970;
+}
+
+.rsvp-card.is-waiting {
+	border-left: 4px solid #dba617;
+}
+
+.rsvp-card.is-arrived {
+	border-left: 4px solid #00a32a;
+}
+
+.rsvp-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 16px;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 8px;
+}
+
+.rsvp-toolbar .subsubsub {
+	margin: 0;
+}
+
+.rsvp-toolbar .search-box {
+	float: none;
+	display: flex;
+	gap: 6px;
+}
+
+.rsvp-table .col-0 {
+	width: 28%;
+}
+
+.rsvp-table .col-1,
+.rsvp-table .col-4 {
+	width: 11%;
+}
+
+.rsvp-table .col-2 {
+	width: 13%;
+}
+
+.rsvp-table .col-5 {
+	width: 15%;
+}
+
+.rsvp-table td {
+	vertical-align: middle;
+}
+
+.rsvp-person {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+}
+
+.rsvp-avatar {
+	display: inline-grid;
+	flex: none;
+	width: 34px;
+	height: 34px;
+	place-items: center;
+	border-radius: 50%;
+	background: #dbe7f5;
+	color: #1d4f86;
+	font-size: 12px;
+	font-weight: 700;
+}
+
+.rsvp-table tr.is-waitlisted .rsvp-avatar {
+	background: #fcf3dc;
+	color: #8a5a00;
+}
+
+.rsvp-table tr.is-cancelled td {
+	color: #8c8f94;
+}
+
+.rsvp-table tr.is-cancelled .rsvp-avatar {
+	background: #f0f0f1;
+	color: #8c8f94;
+}
+
+.rsvp-table tr.is-arrived .rsvp-avatar {
+	background: #d4efd9;
+	color: #0a6b2d;
+}
+
+.rsvp-table .row-actions {
+	padding-left: 44px;
+}
+
+.rsvp-note {
+	color: #50575e;
+}
+
+.rsvp-inline {
+	display: inline;
+}
+
+.rsvp-inline .button-link.is-destructive {
+	color: #b32d2e;
+}
+
+.rsvp-arrived {
+	color: #0a6b2d;
+	font-weight: 600;
+}
+
+.rsvp-arrived::before {
+	content: "\2713\00a0";
+}
+
+/* Event editor box */
+
+.rsvp-details label {
+	display: block;
+	margin-bottom: 3px;
+	font-weight: 600;
+}
+
+.rsvp-details .description {
+	display: block;
+	margin-top: 3px;
+}
+
+.rsvp-details__links {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+}
+
+/* Dashboard widget */
+
+.rsvp-upcoming {
+	margin: 0;
+}
+
+.rsvp-upcoming li {
+	padding: 10px 0;
+	border-bottom: 1px solid #f0f0f1;
+}
+
+.rsvp-upcoming li:last-child {
+	border-bottom: 0;
+}
+
+.rsvp-upcoming__head {
+	display: flex;
+	gap: 10px;
+	justify-content: space-between;
+	margin-bottom: 6px;
+}
+
+.rsvp-upcoming__head a {
+	font-weight: 600;
+}
+
+.rsvp-upcoming__head span {
+	color: #646970;
+	white-space: nowrap;
+}
+
+.rsvp-upcoming .rsvp-meter {
+	max-width: none;
+}
+
+@media (max-width: 782px) {
+	.rsvp-picker {
+		display: block;
+		margin: 10px 0 0;
+	}
+
+	.rsvp-picker select {
+		min-width: 0;
+		width: 100%;
+	}
+}

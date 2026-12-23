@@ -1,29 +1,46 @@
 # wp-event-rsvp
 
-A WordPress plugin for event RSVPs: seat limits, a waiting list that moves up when people cancel, an "RSVP form" block and `[event_rsvp]` shortcode, email confirmations with a cancel link, a REST API, and CSV export for organisers.
+A WordPress plugin for event RSVPs: seat limits, a waiting list that moves up by itself when people cancel, add-to-calendar links, an attendee list with check-in at the door, an "RSVP form" block and `[event_rsvp]` shortcode, email confirmations with a cancel link, a REST API, and CSV export.
 
 > Portfolio project, built with AI-assisted engineering.
 
 ## Live demo
 
-**[Try it in WordPress Playground](https://csjony.github.io/wp-event-rsvp/)**: a real WordPress running in your browser with this plugin and two seeded events, one with seats left and one already full, so new replies go on the waiting list. You're signed in as the organiser, so the dashboard and CSV export work too.
+**[Try it in WordPress Playground](https://csjony.github.io/wp-event-rsvp/)**: a real WordPress running in your browser with this plugin and a meetup group's events: one tonight with people already checking in, one with seats left, and a six-seat clinic that is full, so new replies go on the waiting list. You're signed in as the organiser, so the attendee screen, check-in and CSV export work too.
 
-[![An event page with the RSVP block](https://csjony.github.io/wp-event-rsvp/shots/event.png)](https://csjony.github.io/wp-event-rsvp/)
+| A guest's view | The organiser at the door |
+|---|---|
+| [![The event card with date, calendar links, seats and the form](https://csjony.github.io/wp-event-rsvp/shots/event.png)](https://csjony.github.io/wp-event-rsvp/) | [![The attendee screen with seats, waiting list and check-in](https://csjony.github.io/wp-event-rsvp/shots/attendees.png)](https://csjony.github.io/wp-event-rsvp/) |
 
 The plugin uses MySQL named locks for seat counting and skips them on SQLite (which Playground uses), where writes are already serialised.
 
+## For guests
+
+- **An event card, not just a form**: a calendar-style date, the time in the site's time zone, the place, **Add to calendar** (an RFC 5545 `.ics` file) and **Google Calendar** links, and a seats bar ("6 of 24 seats left" or "Full, with 4 people on the waiting list").
+- **The form says what will happen**: "Reserve my seat" or "Join the waiting list", a "Coming with" picker for guests, and an optional note for the organisers (access needs, dietary requirements).
+- **Clear outcomes**: "You're in!" or "You're number 3 on the waiting list", and an email with the details, a calendar link and a one-click cancel link. When a seat opens, the next person who fits is confirmed and emailed.
+- Theme-friendly CSS: it takes the theme's fonts and colours, works on light and dark themes, and exposes custom properties for a brand colour.
+
+## For organisers
+
+- **Events → Attendees**: pick an event and see seats taken, the waiting list, how many people have checked in (counting guests) and cancellations at a glance; filter by Going, Checked in, Waiting list or Cancelled; search by name or email.
+- **At the door**: one click checks someone in (with undo). Row actions confirm someone from the waiting list (even over the limit, for a bigger room) or cancel an RSVP, which moves the next people up.
+- **The events list** shows when each event starts and a seats bar with the waiting count; the **dashboard** gets an "Upcoming events" widget.
+- **The editor box** uses a date-time picker, a length (for calendar files), seats and location; adding seats confirms people from the waiting list.
+- **CSV export** with notes and check-in times, safe to open in a spreadsheet.
+
 ## What it shows
 
-- **WordPress the way core does it.** A custom post type with registered meta, a custom table created with `dbDelta` and versioned upgrades, a dynamic block (`block.json`, server-side render, no build step), a shortcode, `admin-post.php` handlers, REST routes with argument schemas, an admin meta box and list column, i18n throughout, and an `uninstall.php` that cleans up.
+- **WordPress the way core does it.** A custom post type with registered meta, a custom table created with `dbDelta` and versioned upgrades (version 2 added notes and check-in times to existing tables), a dynamic block (`block.json` with a style, server-side render, no build step), a shortcode, an admin screen and dashboard widget, `admin-post.php` handlers, REST routes with argument schemas, i18n with plurals throughout, and an `uninstall.php` that cleans up.
 - **No overbooking.** Seats are counted under a per-event MySQL lock (`GET_LOCK`), so two people can't take the last seat at the same moment. Over capacity, responses go on a waiting list; a cancellation confirms the next people who fit, including a smaller party further down.
-- **Security.** Nonces on every form and admin action, capability checks (`edit_post`) on organiser data, everything printed through `esc_html`/`esc_attr`/`esc_url`, every query through `$wpdb->prepare`, a honeypot for bots, cancel tokens stored as SHA-256 hashes and only ever sent by email, and CSV cells that start with `=`, `+`, `-` or `@` neutralised so spreadsheets don't run them as formulas.
-- **Tests on real WordPress.** 15 PHPUnit integration tests run against WordPress 7.2 and MySQL 8.4 with the official WordPress test library: capacity and waiting list, cancellation, duplicate and closed-event rules, REST permissions, the nonce check, the block, emails and CSV escaping.
+- **Security.** Nonces on every form and admin action (each attendee button is its own POST form), capability checks (`edit_post`) on organiser data and actions, everything printed through `esc_html`/`esc_attr`/`esc_url`, every query through `$wpdb->prepare`, a honeypot for bots, cancel tokens stored as SHA-256 hashes and only ever sent by email, iCalendar text escaped and folded per RFC 5545, and CSV cells that start with `=`, `+`, `-` or `@` neutralised so spreadsheets don't run them as formulas.
+- **Tests on real WordPress.** 26 PHPUnit integration tests run against WordPress 7.2 and MySQL 8.4 with the official WordPress test library: capacity, waiting-list order and positions, organiser confirm and cancel, check-in, the calendar file, emails, the attendee screen and its permissions, REST permissions, the nonce check, the block and CSV escaping. The demo build also clicks through the site with Playwright and fails if a step doesn't work.
 - **WordPress Coding Standards** (WPCS 3) clean, checked in CI on PHP 8.3 and 8.4 (PHPUnit 12 needs 8.3; the plugin itself runs on 8.1+). CI also builds the installable plugin zip.
 
 ## Use it
 
-1. Download the zip from the latest CI run (or zip `wp-event-rsvp.php`, `uninstall.php`, `readme.txt`, `includes/` and `blocks/` into an `event-rsvp` folder) and upload it under **Plugins → Add New → Upload**.
-2. Add an **Event**, fill in **Event details** (start time in UTC, seats, location) and publish.
+1. Download the zip from the latest CI run (or zip `wp-event-rsvp.php`, `uninstall.php`, `readme.txt`, `includes/`, `blocks/` and `assets/` into an `event-rsvp` folder) and upload it under **Plugins → Add New → Upload**.
+2. Add an **Event**, fill in **Event details** (start time in UTC, length, seats, location) and publish.
 3. Add the **RSVP form** block to the event, or `[event_rsvp event="123"]` anywhere.
 
 ## REST API
@@ -31,8 +48,11 @@ The plugin uses MySQL named locks for seat counting and skips them on SQLite (wh
 | Method | Path | Who |
 |---|---|---|
 | GET | `/wp-json/event-rsvp/v1/events/{id}/summary` | anyone: seats, taken, remaining, waiting |
-| POST | `/wp-json/event-rsvp/v1/events/{id}/responses` | anyone: `name`, `email`, `guests` |
+| POST | `/wp-json/event-rsvp/v1/events/{id}/responses` | anyone: `name`, `email`, `guests`, `note`; answers `status` and, on the waiting list, `position` |
 | GET | `/wp-json/event-rsvp/v1/events/{id}/responses` | people who can edit the event |
+| POST | `/wp-json/event-rsvp/v1/events/{id}/responses/{response}/check-in` | people who can edit the event: `checked_in` true or false, for a door app |
+
+The summary also has `checked_in` (people, counting guests) and `cancelled`. Anyone can download an event's calendar file at `/wp-admin/admin-post.php?action=event_rsvp_ics&event_id={id}`.
 
 Hooks: `event_rsvp_recorded` and `event_rsvp_promoted` fire after a response is saved or moved up, for custom emails or integrations.
 
@@ -54,9 +74,13 @@ wp-event-rsvp.php                plugin header and hooks
 includes/class-schema.php        the responses table
 includes/class-event-post-type.php
 includes/class-rsvp-service.php  capacity, waiting list, cancellation
-includes/class-form.php          shortcode, block render, form handlers, emails
+includes/class-form.php          the event card: shortcode, block render, form handlers
+includes/class-calendar.php      .ics files and Google Calendar links
+includes/class-notifications.php confirmation, waiting-list and "a seat opened" emails
 includes/class-rest-controller.php
-includes/class-admin.php         meta box, list column, CSV export
-blocks/rsvp-form/                block.json and the editor script
+includes/class-admin.php         editor box, events list columns, dashboard widget, CSV export
+includes/class-attendees-page.php Events → Attendees: filters, check-in, confirm, cancel
+blocks/rsvp-form/                block.json, the editor script and the card's styles
+assets/admin.css                 admin styles
 tests/                           WordPress integration tests
 ```

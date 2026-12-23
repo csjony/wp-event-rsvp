@@ -20,7 +20,7 @@ jobs:
       - name: Build the plugin zip
         run: |
           mkdir -p build/event-rsvp
-          cp -r wp-event-rsvp.php uninstall.php readme.txt includes blocks build/event-rsvp/
+          cp -r wp-event-rsvp.php uninstall.php readme.txt includes blocks assets build/event-rsvp/
           (cd build && zip -qr event-rsvp.zip event-rsvp)
       - uses: actions/setup-node@v5
         with:

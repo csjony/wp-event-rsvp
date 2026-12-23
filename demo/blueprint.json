@@ -3,7 +3,7 @@
   "meta": {
     "title": "Event RSVP demo",
     "author": "csjony",
-    "description": "The Event RSVP plugin with two seeded events: one with seats left, one with a waiting list."
+    "description": "The Event RSVP plugin with a meetup group's events: one tonight with check-ins, one with seats left, one with a waiting list."
   },
   "landingPage": "/events/community-code-night/",
   "preferredVersions": { "php": "8.3", "wp": "latest" },

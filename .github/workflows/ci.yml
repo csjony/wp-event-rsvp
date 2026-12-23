@@ -44,7 +44,7 @@ jobs:
       - name: Build the installable plugin zip
         run: |
           mkdir -p build/event-rsvp
-          cp -r wp-event-rsvp.php uninstall.php readme.txt includes blocks build/event-rsvp/
+          cp -r wp-event-rsvp.php uninstall.php readme.txt includes blocks assets build/event-rsvp/
           (cd build && zip -qr event-rsvp.zip event-rsvp)
       - uses: actions/upload-artifact@v4
         with:

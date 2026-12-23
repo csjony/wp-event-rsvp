@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
  * Creates and upgrades the responses table.
  */
 class Schema {
-	const DB_VERSION = '1';
+	const DB_VERSION = '2';
 	const OPTION     = 'event_rsvp_db_version';
 
 	/**
@@ -33,7 +33,8 @@ class Schema {
 
 		$table   = self::table();
 		$charset = $wpdb->get_charset_collate();
-		// One response per email per event; the token is stored hashed.
+		// One response per email per event; the token is stored hashed. Version 2 added
+		// the note and the check-in time; dbDelta adds the columns to an existing table.
 		dbDelta(
 			"CREATE TABLE {$table} (
 				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -43,7 +44,9 @@ class Schema {
 				guests tinyint(3) unsigned NOT NULL DEFAULT 0,
 				status varchar(20) NOT NULL,
 				token_hash char(64) NOT NULL,
+				note varchar(500) NOT NULL DEFAULT '',
 				created_at datetime NOT NULL,
+				checked_in_at datetime DEFAULT NULL,
 				PRIMARY KEY  (id),
 				UNIQUE KEY event_email (event_id,email),
 				KEY event_status (event_id,status)

@@ -5,11 +5,21 @@
 	"title": "RSVP form",
 	"category": "widgets",
 	"icon": "calendar-alt",
-	"description": "The RSVP form for an event, with seats left.",
+	"description": "The event's date, place and calendar links, the seats left, and the RSVP form.",
 	"textdomain": "event-rsvp",
 	"attributes": {
-		"eventId": { "type": "integer", "default": 0 }
+		"eventId": {
+			"type": "integer",
+			"default": 0
+		}
 	},
-	"supports": { "html": false },
-	"editorScript": "file:./index.js"
+	"supports": {
+		"html": false,
+		"align": [
+			"wide"
+		]
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./style.css",
+	"version": "1.0.0"
 }

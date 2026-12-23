@@ -13,10 +13,11 @@ defined( 'ABSPATH' ) || exit;
  * Records and cancels responses.
  */
 class Rsvp_Service {
-	const CONFIRMED  = 'confirmed';
-	const WAITLISTED = 'waitlisted';
-	const CANCELLED  = 'cancelled';
-	const MAX_GUESTS = 5;
+	const CONFIRMED   = 'confirmed';
+	const WAITLISTED  = 'waitlisted';
+	const CANCELLED   = 'cancelled';
+	const MAX_GUESTS  = 5;
+	const NOTE_LENGTH = 500;
 
 	/**
 	 * Records a response. Seats are counted under a per-event lock, so two people can't take
@@ -26,14 +27,17 @@ class Rsvp_Service {
 	 * @param string $name     Name.
 	 * @param string $email    Email.
 	 * @param int    $guests   Extra people coming along.
-	 * @return array{id:int,status:string,token:string}|\WP_Error The new response with its
-	 *         one-time cancel token, or why it was refused.
+	 * @param string $note     Optional message for the organisers (access needs, dietary).
+	 * @return array{id:int,status:string,token:string,position:int}|\WP_Error The new
+	 *         response with its one-time cancel token and, on the waiting list, its place
+	 *         in line; or why it was refused.
 	 */
-	public static function respond( int $event_id, string $name, string $email, int $guests = 0 ) {
+	public static function respond( int $event_id, string $name, string $email, int $guests = 0, string $note = '' ) {
 		global $wpdb;
 
 		$name  = sanitize_text_field( $name );
 		$email = strtolower( sanitize_email( $email ) );
+		$note  = mb_substr( sanitize_textarea_field( $note ), 0, self::NOTE_LENGTH );
 		if ( '' === $name || ! is_email( $email ) ) {
 			return new \WP_Error( 'rsvp_invalid', __( 'Please give your name and a valid email address.', 'event-rsvp' ), array( 'status' => 400 ) );
 		}
@@ -61,13 +65,15 @@ class Rsvp_Service {
 			$status   = ( $capacity > 0 && self::seats_taken( $event_id ) + 1 + $guests > $capacity ) ? self::WAITLISTED : self::CONFIRMED;
 			$token    = wp_generate_password( 32, false );
 			$row      = array(
-				'event_id'   => $event_id,
-				'name'       => $name,
-				'email'      => $email,
-				'guests'     => $guests,
-				'status'     => $status,
-				'token_hash' => hash( 'sha256', $token ),
-				'created_at' => current_time( 'mysql', true ),
+				'event_id'      => $event_id,
+				'name'          => $name,
+				'email'         => $email,
+				'guests'        => $guests,
+				'status'        => $status,
+				'token_hash'    => hash( 'sha256', $token ),
+				'note'          => $note,
+				'created_at'    => current_time( 'mysql', true ),
+				'checked_in_at' => null,
 			);
 
 			if ( $existing ) {
@@ -91,10 +97,114 @@ class Rsvp_Service {
 		do_action( 'event_rsvp_recorded', $id, $status, $event_id );
 
 		return array(
-			'id'     => $id,
-			'status' => $status,
-			'token'  => $token,
+			'id'       => $id,
+			'status'   => $status,
+			'token'    => $token,
+			'position' => self::WAITLISTED === $status ? self::waitlist_position( $event_id, $id ) : 0,
 		);
+	}
+
+	/**
+	 * Place in the waiting list, 1 for the next in line; 0 if not waiting.
+	 *
+	 * @param int $event_id    Event post id.
+	 * @param int $response_id Response id.
+	 */
+	public static function waitlist_position( int $event_id, int $response_id ): int {
+		global $wpdb;
+		$table = Schema::table();
+		$row   = $wpdb->get_row( $wpdb->prepare( "SELECT status, created_at FROM {$table} WHERE id = %d AND event_id = %d", $response_id, $event_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		if ( ! $row || self::WAITLISTED !== $row->status ) {
+			return 0;
+		}
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(*) FROM {$table} WHERE event_id = %d AND status = %s AND (created_at < %s OR (created_at = %s AND id <= %d))", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$event_id,
+				self::WAITLISTED,
+				$row->created_at,
+				$row->created_at,
+				$response_id
+			)
+		);
+	}
+
+	/**
+	 * One response of an event, or null.
+	 *
+	 * @param int $event_id    Event post id.
+	 * @param int $response_id Response id.
+	 */
+	public static function find( int $event_id, int $response_id ): ?object {
+		global $wpdb;
+		$table = Schema::table();
+		$row   = $wpdb->get_row( $wpdb->prepare( "SELECT id, event_id, name, email, guests, status, note, created_at, checked_in_at FROM {$table} WHERE id = %d AND event_id = %d", $response_id, $event_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return $row ? $row : null;
+	}
+
+	/**
+	 * Marks a confirmed guest as arrived, or takes the mark off.
+	 *
+	 * @param int  $event_id    Event post id.
+	 * @param int  $response_id Response id.
+	 * @param bool $arrived     True to check in, false to undo.
+	 * @return object|\WP_Error The updated response.
+	 */
+	public static function check_in( int $event_id, int $response_id, bool $arrived = true ) {
+		global $wpdb;
+		$row = self::find( $event_id, $response_id );
+		if ( ! $row ) {
+			return new \WP_Error( 'rsvp_not_found', __( 'That response was not found.', 'event-rsvp' ), array( 'status' => 404 ) );
+		}
+		if ( self::CONFIRMED !== $row->status ) {
+			return new \WP_Error( 'rsvp_not_confirmed', __( 'Only confirmed guests can be checked in.', 'event-rsvp' ), array( 'status' => 409 ) );
+		}
+		$wpdb->update( Schema::table(), array( 'checked_in_at' => $arrived ? current_time( 'mysql', true ) : null ), array( 'id' => $response_id ) );
+		return self::find( $event_id, $response_id );
+	}
+
+	/**
+	 * An organiser confirms someone from the waiting list, even if that goes over the
+	 * seat limit (a bigger room, a no-show they expect).
+	 *
+	 * @param int $event_id    Event post id.
+	 * @param int $response_id Response id.
+	 * @return true|\WP_Error
+	 */
+	public static function confirm( int $event_id, int $response_id ) {
+		global $wpdb;
+		$row = self::find( $event_id, $response_id );
+		if ( ! $row || self::WAITLISTED !== $row->status ) {
+			return new \WP_Error( 'rsvp_not_waiting', __( 'That response is not on the waiting list.', 'event-rsvp' ), array( 'status' => 409 ) );
+		}
+		$wpdb->update( Schema::table(), array( 'status' => self::CONFIRMED ), array( 'id' => $response_id ) );
+		do_action( 'event_rsvp_promoted', $response_id, $event_id );
+		return true;
+	}
+
+	/**
+	 * An organiser cancels a response; the freed seats go to the waiting list.
+	 *
+	 * @param int $event_id    Event post id.
+	 * @param int $response_id Response id.
+	 * @return true|\WP_Error
+	 */
+	public static function cancel_by_organiser( int $event_id, int $response_id ) {
+		global $wpdb;
+		$row = self::find( $event_id, $response_id );
+		if ( ! $row || self::CANCELLED === $row->status ) {
+			return new \WP_Error( 'rsvp_not_found', __( 'That response was not found.', 'event-rsvp' ), array( 'status' => 404 ) );
+		}
+		$wpdb->update(
+			Schema::table(),
+			array(
+				'status'        => self::CANCELLED,
+				'checked_in_at' => null,
+			),
+			array( 'id' => $response_id )
+		);
+		self::promote_waitlist( $event_id );
+		return true;
 	}
 
 	/**
@@ -203,33 +313,54 @@ class Rsvp_Service {
 	}
 
 	/**
-	 * Counts for display.
+	 * Counts for display. Seats count guests; waitlisted and cancelled count responses.
 	 *
 	 * @param int $event_id Event post id.
-	 * @return array{capacity:int,taken:int,remaining:int|null,waitlisted:int}
+	 * @return array{capacity:int,taken:int,remaining:int|null,waitlisted:int,checked_in:int,cancelled:int}
 	 */
 	public static function summary( int $event_id ): array {
 		global $wpdb;
 		$table    = Schema::table();
 		$capacity = Event_Post_Type::capacity( $event_id );
 		$taken    = self::seats_taken( $event_id );
+		$counts   = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT SUM(status = %s) AS waitlisted, SUM(status = %s) AS cancelled, COALESCE(SUM(CASE WHEN status = %s AND checked_in_at IS NOT NULL THEN 1 + guests ELSE 0 END), 0) AS checked_in FROM {$table} WHERE event_id = %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				self::WAITLISTED,
+				self::CANCELLED,
+				self::CONFIRMED,
+				$event_id
+			)
+		);
 		return array(
 			'capacity'   => $capacity,
 			'taken'      => $taken,
 			'remaining'  => $capacity > 0 ? max( 0, $capacity - $taken ) : null,
-			'waitlisted' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE event_id = %d AND status = %s", $event_id, self::WAITLISTED ) ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			'waitlisted' => (int) ( $counts->waitlisted ?? 0 ),
+			'checked_in' => (int) ( $counts->checked_in ?? 0 ),
+			'cancelled'  => (int) ( $counts->cancelled ?? 0 ),
 		);
 	}
 
 	/**
-	 * All responses for an event, for organisers.
+	 * Responses for an event, for organisers, oldest first.
 	 *
-	 * @param int $event_id Event post id.
+	 * @param int    $event_id Event post id.
+	 * @param string $status   Only this status ('' for all).
+	 * @param string $search   Only names or emails containing this.
 	 * @return array<int, object>
 	 */
-	public static function responses( int $event_id ): array {
+	public static function responses( int $event_id, string $status = '', string $search = '' ): array {
 		global $wpdb;
 		$table = Schema::table();
-		return $wpdb->get_results( $wpdb->prepare( "SELECT id, name, email, guests, status, created_at FROM {$table} WHERE event_id = %d ORDER BY created_at, id", $event_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$where = $wpdb->prepare( 'event_id = %d', $event_id );
+		if ( '' !== $status ) {
+			$where .= $wpdb->prepare( ' AND status = %s', $status );
+		}
+		if ( '' !== $search ) {
+			$like   = '%' . $wpdb->esc_like( $search ) . '%';
+			$where .= $wpdb->prepare( ' AND (name LIKE %s OR email LIKE %s)', $like, $like );
+		}
+		return $wpdb->get_results( "SELECT id, name, email, guests, status, note, created_at, checked_in_at FROM {$table} WHERE {$where} ORDER BY created_at, id" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- every part above is prepared.
 	}
 }
