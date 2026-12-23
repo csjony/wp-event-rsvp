@@ -1,8 +1,46 @@
-# wp-event-rsvp
+<div align="center">
 
-A WordPress plugin for event RSVPs: seat limits, a waiting list that moves up by itself when people cancel, add-to-calendar links, an attendee list with check-in at the door, an "RSVP form" block and `[event_rsvp]` shortcode, email confirmations with a cancel link, a REST API, and CSV export.
+# Event RSVP for WordPress
 
-> Portfolio project, built with AI-assisted engineering.
+**A WordPress plugin for event RSVPs with capacity, a waiting list that promotes itself, check-in, a block and a REST API. Try it in a real WordPress in your browser.**
+
+<p><a href="https://csjony.github.io/wp-event-rsvp/"><img alt="Try it in WordPress" src="https://img.shields.io/badge/Try%20it%20in%20WordPress-in%20your%20browser-1e293b?style=for-the-badge"></a></p>
+
+<p><a href="https://github.com/csjony/wp-event-rsvp/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/csjony/wp-event-rsvp/actions/workflows/ci.yml/badge.svg"></a>
+<a href="https://github.com/csjony/wp-event-rsvp/actions/workflows/pages.yml"><img alt="Demo site build" src="https://github.com/csjony/wp-event-rsvp/actions/workflows/pages.yml/badge.svg"></a><br>
+<img alt="PHP" src="https://img.shields.io/badge/PHP-777BB4?style=flat-square&logo=php&logoColor=white">
+<img alt="WordPress" src="https://img.shields.io/badge/WordPress-21759B?style=flat-square&logo=wordpress&logoColor=white">
+<img alt="Gutenberg block" src="https://img.shields.io/badge/Gutenberg%20block-3858E9?style=flat-square">
+<img alt="PHPUnit" src="https://img.shields.io/badge/PHPUnit-3C9CD7?style=flat-square">
+<img alt="MySQL" src="https://img.shields.io/badge/MySQL-4479A1?style=flat-square&logo=mysql&logoColor=white">
+<img alt="license MIT" src="https://img.shields.io/badge/license%20MIT-64748b?style=flat-square"></p>
+
+</div>
+
+> Portfolio project, built with AI-assisted engineering. I designed it, reviewed every file and can walk through any part of it.
+
+![Event RSVP walkthrough: an event page, a confirmed reply, the waiting list, the admin screens and attendees](docs/walkthrough.gif)
+
+The demo is a real WordPress running in your browser through WordPress Playground, with this plugin and a meetup group's events.
+
+## For reviewers
+
+**What it shows, in 30 seconds**
+
+- WordPress done to the platform's standards: a custom post type, a block and a shortcode, nonce-checked forms, capability checks and escaped output.
+- Concurrency in PHP: a per-event lock so two people can't take the last seat, and a waiting list that promotes itself when someone cancels.
+- A REST API with permission callbacks, and an .ics download for calendars.
+- PHPUnit tests on the WordPress test suite.
+
+**Code worth reading**
+
+| File | Why |
+| --- | --- |
+| [`includes/class-rsvp-service.php`](includes/class-rsvp-service.php#L35) | Replying, capacity, the waiting list and the per-event lock |
+| [`includes/class-rest-controller.php`](includes/class-rest-controller.php) | The REST routes and their permission checks |
+| [`includes/class-form.php`](includes/class-form.php) | The form: nonces, validation and escaping |
+| [`includes/class-calendar.php`](includes/class-calendar.php) | Add to calendar: the .ics file and a Google Calendar link |
+| [`tests/RsvpServiceTest.php`](tests/RsvpServiceTest.php) | Tests for the rules above |
 
 ## Live demo
 
