@@ -258,3 +258,13 @@
 		font-size: 1.4rem;
 	}
 }
+
+.event-rsvp__again {
+	margin-top: 1rem;
+}
+
+.event-rsvp__again summary {
+	color: var(--rsvp-accent);
+	font-weight: 600;
+	cursor: pointer;
+}

@@ -86,7 +86,7 @@ class Form {
 					</div>
 				<?php endif; ?>
 				<div class="event-rsvp__facts">
-					<h2 class="event-rsvp__title" id="<?php echo esc_attr( $uid ); ?>-title"><?php echo esc_html( $open ? __( 'Reserve your seat', 'event-rsvp' ) : __( 'RSVPs are closed', 'event-rsvp' ) ); ?></h2>
+					<h2 class="event-rsvp__title" id="<?php echo esc_attr( $uid ); ?>-title"><?php echo esc_html( $open ? ( $full ? __( 'Join the waiting list', 'event-rsvp' ) : __( 'Reserve your seat', 'event-rsvp' ) ) : __( 'RSVPs are closed', 'event-rsvp' ) ); ?></h2>
 					<?php if ( $start ) : ?>
 						<p class="event-rsvp__when"><?php echo esc_html( self::when( $event_id ) ); ?></p>
 					<?php endif; ?>
@@ -139,6 +139,10 @@ class Form {
 			<?php endif; ?>
 
 			<?php if ( $open ) : ?>
+				<?php $replied = in_array( $result, array( Rsvp_Service::CONFIRMED, Rsvp_Service::WAITLISTED ), true ); ?>
+				<?php if ( $replied ) : ?>
+					<details class="event-rsvp__again"><summary><?php esc_html_e( 'Reply for someone else', 'event-rsvp' ); ?></summary>
+				<?php endif; ?>
 				<form class="event-rsvp__form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					<input type="hidden" name="action" value="<?php echo esc_attr( self::ACTION ); ?>">
 					<input type="hidden" name="event_id" value="<?php echo esc_attr( (string) $event_id ); ?>">
@@ -174,6 +178,9 @@ class Form {
 						<small><?php esc_html_e( "We'll email you a confirmation with a link to cancel.", 'event-rsvp' ); ?></small>
 					</p>
 				</form>
+				<?php if ( $replied ) : ?>
+					</details>
+				<?php endif; ?>
 			<?php else : ?>
 				<p class="event-rsvp__closed"><?php esc_html_e( 'This event has started or is no longer taking replies.', 'event-rsvp' ); ?></p>
 			<?php endif; ?>
