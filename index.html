@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Event RSVP for WordPress: live demo</title>
+<meta name="description" content="Try the Event RSVP WordPress plugin in your browser with WordPress Playground: seat limits, a waiting list, an RSVP block and a REST API.">
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="./">Event RSVP <small>WordPress plugin</small></a>
+  <nav><a href="https://github.com/csjony/wp-event-rsvp">Source on GitHub</a><a href="event-rsvp.zip">Download the plugin</a></nav>
+</div></header>
+<main class="wrap">
+  <section class="hero">
+    <h1>RSVPs with seat limits and a waiting list</h1>
+    <p>Try the plugin in a real WordPress running entirely in your browser (WordPress Playground). The demo is a meetup group's site: talks tonight with people already checking in, a code night with seats left, and a six-seat clinic that is full, so new replies go on the waiting list. You are signed in as the organiser, so the attendee screen, check-in and CSV export work too.</p>
+    <p style="margin-top:18px"><a id="open" class="button" href="https://playground.wordpress.net/?blueprint-url=https://csjony.github.io/wp-event-rsvp/blueprint.json"><button class="primary" type="button">Open the live demo</button></a></p>
+    <p class="muted" style="font-size:13px;margin-top:8px">WordPress takes about 10 to 20 seconds to start in the browser. Nothing is installed on your machine, and reloading starts a fresh site.</p>
+    <div class="chips"><span class="chip">PHP 8.3</span><span class="chip">WordPress 7</span><span class="chip">Custom post type and table</span><span class="chip">Dynamic block</span><span class="chip">iCalendar</span><span class="chip">Admin screen + dashboard widget</span><span class="chip">REST API</span><span class="chip">PHPUnit + WPCS</span></div>
+  </section>
+  <section>
+    <h2>What to try</h2>
+    <ol>
+      <li>RSVP on <em>Community Code Night</em> with a guest and a note, then use <strong>Add to calendar</strong>.</li>
+      <li>Open <em>Accessibility Clinic</em>: it is full, so you join the waiting list and see your place in line.</li>
+      <li>In the dashboard, open <strong>Events → Attendees</strong>: check people in for tonight's talks, filter the list, or confirm someone from the clinic's waiting list.</li>
+      <li>Cancel someone on a full event and watch the next person move up.</li>
+      <li>Read the seat count from the API: <code>/wp-json/event-rsvp/v1/events/&lt;id&gt;/summary</code>.</li>
+    </ol>
+  </section>
+  <section>
+    <h2>Screenshots</h2>
+    <div class="shots">
+      <figure><img src="shots/event.png" alt="The event card with the date, calendar links, seats bar and RSVP form"><figcaption>The event card: date, place, calendar links and seats</figcaption></figure>
+      <figure><img src="shots/confirmed.png" alt="The confirmation after an RSVP with a guest"><figcaption>After an RSVP</figcaption></figure>
+      <figure><img src="shots/waitlist.png" alt="A full event where a new reply joins the waiting list with a place in line"><figcaption>A full event: a place on the waiting list</figcaption></figure>
+      <figure><img src="shots/attendees.png" alt="The attendee screen with seats, waiting list, check-ins and the attendee table"><figcaption>Events → Attendees, checking people in at the door</figcaption></figure>
+      <figure><img src="shots/waiting-list.png" alt="The clinic's waiting list with places in line and confirm buttons"><figcaption>A waiting list organisers can move up by hand</figcaption></figure>
+      <figure><img src="shots/admin.png" alt="The Events list with start times and seats bars"><figcaption>The events list</figcaption></figure>
+    </div>
+  </section>
+</main>
+<footer class="wrap">Event RSVP is a portfolio project by Md. Jamshedul Hoque, built with AI-assisted engineering. GPL-2.0-or-later.</footer>
+</body>
+</html>
