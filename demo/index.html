@@ -6,6 +6,19 @@
 <title>Event RSVP for WordPress: live demo</title>
 <meta name="description" content="Try the Event RSVP WordPress plugin in your browser with WordPress Playground: seat limits, a waiting list, an RSVP block and a REST API.">
 <link rel="stylesheet" href="demo.css">
+<style>
+  /* gallery */
+  .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .shots figure { margin: 0; }
+  .shots img { width: 100%; display: block; border-radius: 10px; border: 1px solid #e5e7eb; aspect-ratio: 16 / 10; object-fit: cover; object-position: top left; }
+  .shots figure.wide { grid-column: 1 / -1; }
+  .shots figure.wide img { aspect-ratio: auto; }
+  .shots a { display: block; }
+  .shots a:hover img { border-color: #2563eb; }
+  .shots .phones-head { grid-column: 1 / -1; margin: 10px 0 0; font-size: 15px; }
+  .shots .phones { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 240px)); gap: 16px; }
+  .shots .phones img { aspect-ratio: auto; }
+</style>
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -32,13 +45,14 @@
   </section>
   <section>
     <h2>Screenshots</h2>
+    <p class="muted" style="margin:0 0 12px">Captured by CI on every push. Click any picture for full size.</p>
     <div class="shots">
-      <figure><img src="shots/event.png" alt="The event card with the date, calendar links, seats bar and RSVP form"><figcaption>The event card: date, place, calendar links and seats</figcaption></figure>
-      <figure><img src="shots/confirmed.png" alt="The confirmation after an RSVP with a guest"><figcaption>After an RSVP</figcaption></figure>
-      <figure><img src="shots/waitlist.png" alt="A full event where a new reply joins the waiting list with a place in line"><figcaption>A full event: a place on the waiting list</figcaption></figure>
-      <figure><img src="shots/attendees.png" alt="The attendee screen with seats, waiting list, check-ins and the attendee table"><figcaption>Events → Attendees, checking people in at the door</figcaption></figure>
-      <figure><img src="shots/waiting-list.png" alt="The clinic's waiting list with places in line and confirm buttons"><figcaption>A waiting list organisers can move up by hand</figcaption></figure>
-      <figure><img src="shots/admin.png" alt="The Events list with start times and seats bars"><figcaption>The events list</figcaption></figure>
+      <figure class="wide"><a href="shots/event.png" title="Open full size"><img src="shots/event.png" alt="The event card with the date, calendar links, seats bar and RSVP form" loading="lazy"></a><figcaption>The event card: date, place, calendar links and seats</figcaption></figure>
+      <figure><a href="shots/confirmed.png" title="Open full size"><img src="shots/confirmed.png" alt="The confirmation after an RSVP with a guest" loading="lazy"></a><figcaption>After an RSVP</figcaption></figure>
+      <figure><a href="shots/waitlist.png" title="Open full size"><img src="shots/waitlist.png" alt="A full event where a new reply joins the waiting list with a place in line" loading="lazy"></a><figcaption>A full event: a place on the waiting list</figcaption></figure>
+      <figure><a href="shots/attendees.png" title="Open full size"><img src="shots/attendees.png" alt="The attendee screen with seats, waiting list, check-ins and the attendee table" loading="lazy"></a><figcaption>Events → Attendees, checking people in at the door</figcaption></figure>
+      <figure><a href="shots/waiting-list.png" title="Open full size"><img src="shots/waiting-list.png" alt="The clinic's waiting list with places in line and confirm buttons" loading="lazy"></a><figcaption>A waiting list organisers can move up by hand</figcaption></figure>
+      <figure><a href="shots/admin.png" title="Open full size"><img src="shots/admin.png" alt="The Events list with start times and seats bars" loading="lazy"></a><figcaption>The events list</figcaption></figure>
     </div>
   </section>
 </main>
