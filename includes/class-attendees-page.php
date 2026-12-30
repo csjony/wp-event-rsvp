@@ -183,7 +183,7 @@ class Attendees_Page {
 		echo '<div class="rsvp-card is-arrived"><span>' . esc_html__( 'Checked in', 'event-rsvp' ) . '</span><b>' . esc_html( $s['checked_in'] . ' / ' . $s['taken'] ) . '</b><small>' . esc_html(
 			$start && $start->getTimestamp() > time()
 				/* translators: %s: time until the event. */
-				? sprintf( __( 'Doors open in %s', 'event-rsvp' ), human_time_diff( $start->getTimestamp() ) )
+				? sprintf( __( 'Starts in %s', 'event-rsvp' ), human_time_diff( $start->getTimestamp() ) )
 				: __( 'People, counting guests', 'event-rsvp' )
 		) . '</small></div>';
 		echo '<div class="rsvp-card"><span>' . esc_html__( 'Cancelled', 'event-rsvp' ) . '</span><b>' . esc_html( (string) $s['cancelled'] ) . '</b><small>' . esc_html__( 'Seats went back to the list', 'event-rsvp' ) . '</small></div>';
