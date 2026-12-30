@@ -8,7 +8,7 @@ const [site, demo, out] = process.argv.slice(2);
 const browser = await chromium.launch();
 const errors = [];
 const open = async (viewport, name) => {
-  const page = await (await browser.newContext({ viewport })).newPage();
+  const page = await (await browser.newContext({ viewport, reducedMotion: 'reduce' })).newPage();
   page.on('pageerror', (e) => errors.push(`${name}: page error: ${e.message}`));
   return page;
 };
@@ -22,7 +22,10 @@ const check = async (page, name) => {
 };
 
 const page = await open({ width: 1280, height: 900 }, 'wordpress');
-const shot = (name) => page.screenshot({ path: `${out}/${name}.png` });
+const shot = async (name) => {
+  await page.waitForTimeout(800); // WordPress fades from one page to the next.
+  await page.screenshot({ path: `${out}/${name}.png` });
+};
 
 // The seat counts of the untouched demo, from the plugin's REST API.
 const events = await (await page.request.get(`${site}/?rest_route=/wp/v2/rsvp_event`)).json();
