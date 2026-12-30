@@ -4,7 +4,7 @@
 
 **A WordPress plugin for event RSVPs with capacity, a waiting list that promotes itself, check-in, a block and a REST API. Try it in a real WordPress in your browser.**
 
-<p><a href="https://csjony.github.io/wp-event-rsvp/"><img alt="Try it in WordPress" src="https://img.shields.io/badge/Try%20it%20in%20WordPress-in%20your%20browser-1e293b?style=for-the-badge"></a></p>
+<p><a href="https://csjony.github.io/wp-event-rsvp/"><img alt="Open the live demo" src="https://img.shields.io/badge/Live%20demo-open%20it-4338ca?style=for-the-badge"></a></p>
 
 <p><a href="https://github.com/csjony/wp-event-rsvp/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/csjony/wp-event-rsvp/actions/workflows/ci.yml/badge.svg"></a>
 <a href="https://github.com/csjony/wp-event-rsvp/actions/workflows/pages.yml"><img alt="Demo site build" src="https://github.com/csjony/wp-event-rsvp/actions/workflows/pages.yml/badge.svg"></a><br>
@@ -21,7 +21,7 @@
 
 ![Event RSVP walkthrough: an event page, a confirmed reply, the waiting list, the admin screens and attendees](docs/walkthrough.gif)
 
-The demo is a real WordPress running in your browser through WordPress Playground, with this plugin and a meetup group's events.
+The demo opens at once: reply to an event as a guest, then run the door as the organiser. One more click starts a real WordPress in your browser with this plugin and the same events.
 
 ## For reviewers
 
@@ -44,11 +44,13 @@ The demo is a real WordPress running in your browser through WordPress Playgroun
 
 ## Live demo
 
-**[Try it in WordPress Playground](https://csjony.github.io/wp-event-rsvp/)**: a real WordPress running in your browser with this plugin and a meetup group's events: one tonight with people already checking in, one with seats left, and a six-seat clinic that is full, so new replies go on the waiting list. You're signed in as the organiser, so the attendee screen, check-in and CSV export work too.
+**[Open the demo](https://csjony.github.io/wp-event-rsvp/)**. A made-up meetup group has three events: talks tonight with people arriving, a code night with seats left, and a six-seat clinic that is full. Reserve a seat, find yourself on the organiser's list, check people in, or cancel someone and see who moves up from the waiting list.
+
+That first page is a quick copy that follows the plugin's rules in JavaScript, and every build checks its seat counts against the real plugin. Its two WordPress buttons start [WordPress Playground](https://wordpress.org/playground/) with the plugin itself, signed in as the organiser, so the editor, the attendee screen and the CSV export work too.
 
 | A guest's view | The organiser at the door |
 |---|---|
-| [![The event card with date, calendar links, seats and the form](https://csjony.github.io/wp-event-rsvp/shots/event.png)](https://csjony.github.io/wp-event-rsvp/) | [![The attendee screen with seats, waiting list and check-in](https://csjony.github.io/wp-event-rsvp/shots/attendees.png)](https://csjony.github.io/wp-event-rsvp/) |
+| [![An event in the real WordPress: cover picture, date, seats left and the reply form](https://csjony.github.io/wp-event-rsvp/shots/event.png)](https://csjony.github.io/wp-event-rsvp/) | [![The attendee screen in the WordPress dashboard with seats taken, arrivals and check-in buttons](https://csjony.github.io/wp-event-rsvp/shots/attendees.png)](https://csjony.github.io/wp-event-rsvp/) |
 
 The plugin uses MySQL named locks for seat counting and skips them on SQLite (which Playground uses), where writes are already serialised.
 
@@ -121,4 +123,5 @@ includes/class-attendees-page.php Events → Attendees: filters, check-in, confi
 blocks/rsvp-form/                block.json, the editor script and the card's styles
 assets/admin.css                 admin styles
 tests/                           WordPress integration tests
+demo/                            the demo page, its events and the small theme the demo site wears
 ```

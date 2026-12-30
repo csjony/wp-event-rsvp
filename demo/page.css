@@ -1,0 +1,472 @@
+/* The demo page around the event: the switch, the list of events and the door view. */
+.mark::before {
+  content: "✓";
+}
+
+.lead {
+  max-width: 46rem;
+  margin-block: 0.75rem 1.25rem;
+  font-size: clamp(1.6rem, 3vw, 2.15rem);
+}
+
+.switch {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 99px;
+  background: rgb(29 26 43 / 0.08);
+}
+
+.switch button {
+  padding: 0.55rem 1.15rem;
+  border: 0;
+  border-radius: 99px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.switch [aria-pressed="true"] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.app {
+  display: grid;
+  grid-template-columns: 19.5rem minmax(0, 1fr);
+  gap: 1.75rem;
+  align-items: start;
+  margin-top: 1.25rem;
+}
+
+.list {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.list button {
+  display: grid;
+  grid-template-columns: 4.6rem minmax(0, 1fr);
+  gap: 0.9rem;
+  align-items: center;
+  width: 100%;
+  padding: 0.6rem;
+  border: 2px solid transparent;
+  border-radius: 1.1rem;
+  background: rgb(255 255 255 / 0.55);
+  color: inherit;
+  font: inherit;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.list button:hover {
+  background: rgb(255 255 255 / 0.85);
+}
+
+.list [aria-current] {
+  border-color: var(--accent);
+  background: var(--card);
+}
+
+.list img {
+  width: 100%;
+  height: auto;
+  border-radius: 0.65rem;
+}
+
+.list span {
+  display: block;
+  color: var(--soft);
+  font-size: 0.95rem;
+}
+
+.list b {
+  display: block;
+  font-size: 1.1rem;
+  line-height: 1.2;
+}
+
+.list .low {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.panel {
+  padding: 1.75rem;
+  border-radius: 1.6rem;
+  background: var(--card);
+  box-shadow: 0 24px 60px -36px rgb(29 26 43 / 0.5);
+}
+
+/* A guest's view: the cover beside the plugin's own card. */
+.guest {
+  display: grid;
+  grid-template-columns: 14.5rem minmax(0, 1fr);
+  gap: 1.75rem;
+  align-items: start;
+}
+
+.guest .event__cover {
+  box-shadow: none;
+}
+
+.guest h2.name {
+  font-size: 2.1rem;
+}
+
+.guest .intro {
+  margin-top: 0.5rem;
+  color: var(--soft);
+}
+
+.guest .event-rsvp {
+  margin: 1.1rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.guest .event-rsvp__form {
+  gap: 0.75rem;
+}
+
+.faces {
+  margin-top: 1.1rem;
+}
+
+.faces p {
+  margin-top: 0.5rem;
+  color: var(--soft);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.face {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.3rem;
+  height: 2.3rem;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--hue) 22%, #fff);
+  color: color-mix(in srgb, var(--hue) 55%, #000);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.faces .face + .face {
+  margin-left: -0.6rem;
+}
+
+.after {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.25rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+.btn,
+.do {
+  display: inline-block;
+  padding: 0.7rem 1.3rem;
+  border: 2px solid var(--ink);
+  border-radius: 99px;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn--line {
+  background: none;
+  color: var(--ink);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* The organiser's view. */
+.door__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.5rem;
+  align-items: baseline;
+}
+
+.door__head h2 {
+  margin-right: auto;
+  font-size: 1.8rem;
+}
+
+.door__head p {
+  color: var(--soft);
+}
+
+.counts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin: 1.1rem 0 1.25rem;
+  padding: 0;
+}
+
+.counts div {
+  padding-top: 0.6rem;
+  border-top: 4px solid var(--accent);
+}
+
+.counts dt {
+  color: var(--soft);
+  font-size: 0.95rem;
+}
+
+.counts dd {
+  margin: 0;
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.counts small {
+  color: var(--soft);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.find {
+  width: 100%;
+  padding: 0.7rem 1rem;
+  border: 1px solid rgb(29 26 43 / 0.5);
+  border-radius: 99px;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+}
+
+.people {
+  max-height: 25.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.people li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.2rem 0.9rem;
+  align-items: center;
+  padding: 0.6rem 0.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.people li.is-new {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.people h3 {
+  grid-column: 1 / -1;
+  padding: 1rem 0.25rem 0.3rem;
+  font-size: 1.05rem;
+  letter-spacing: 0;
+}
+
+.people .who {
+  line-height: 1.3;
+}
+
+.people .who span {
+  display: block;
+  color: var(--soft);
+  font-size: 0.95rem;
+}
+
+.people .acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.people .do {
+  padding: 0.45rem 1rem;
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.people .in {
+  color: #14643a;
+  font-weight: 600;
+}
+
+.said {
+  margin-top: 0.9rem;
+  padding: 0.7rem 1rem;
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, #16a34a 14%, #fff);
+  font-weight: 600;
+}
+
+.fine {
+  max-width: 48rem;
+  margin-top: 1.1rem;
+  color: var(--soft);
+  font-size: 0.95rem;
+}
+
+.real {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 2.5rem;
+  align-items: center;
+  margin-top: 4.5rem;
+}
+
+.real h2,
+.steps h2 {
+  font-size: clamp(1.7rem, 3.5vw, 2.3rem);
+}
+
+.real p {
+  margin-top: 0.9rem;
+}
+
+.real__go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+
+.real__shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.9rem;
+  box-shadow: 0 24px 60px -30px rgb(29 26 43 / 0.6);
+}
+
+.steps {
+  margin-block: 4.5rem 4rem;
+}
+
+.steps ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem;
+  margin: 1.25rem 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  padding-top: 0.9rem;
+  border-top: 2px solid var(--ink);
+}
+
+.steps b {
+  display: block;
+  font-size: 1.2rem;
+}
+
+@media (max-width: 1000px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .list button {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 0.4rem;
+  }
+
+  .real,
+  .steps ol {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+}
+
+@media (max-width: 700px) {
+  .wrap {
+    width: min(100% - 2rem, 70rem);
+  }
+
+  .list img,
+  .list .when,
+  .guest .event__cover {
+    display: none;
+  }
+
+  .list button {
+    padding: 0.55rem 0.45rem;
+  }
+
+  .list b {
+    font-size: 0.92rem;
+  }
+
+  .list span {
+    font-size: 0.85rem;
+  }
+
+  .panel {
+    padding: 1.1rem;
+    border-radius: 1.2rem;
+  }
+
+  .guest {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .guest .side {
+    order: 2;
+  }
+
+  .guest h2.name {
+    font-size: 1.7rem;
+  }
+
+  .people li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .people .acts {
+    grid-column: 2;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+  }
+
+  .counts {
+    gap: 0.6rem;
+  }
+
+  .counts dd {
+    font-size: 1.35rem;
+  }
+
+  .counts small {
+    font-size: 0.85rem;
+  }
+}
