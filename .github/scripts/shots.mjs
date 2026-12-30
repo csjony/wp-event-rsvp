@@ -77,6 +77,14 @@ await page.getByRole('button', { name: 'Check in' }).first().click();
 await page.locator('.notice-success').waitFor();
 await shot('attendees');
 
+// The same list on the organiser's phone, at the door.
+await page.setViewportSize({ width: 390, height: 844 });
+await page.evaluate(() => document.querySelector('.rsvp-table').scrollIntoView());
+await shot('attendees-phone');
+const cut = await page.locator('.rsvp-table').evaluate((t) => t.scrollWidth - t.clientWidth);
+if (cut > 1) errors.push(`attendee list is ${cut}px too wide on a phone`);
+await page.setViewportSize({ width: 1280, height: 900 });
+
 const clinic = await page.locator('#rsvp-event option', { hasText: 'Accessibility' }).getAttribute('value');
 await page.goto(`${attendees}&event_id=${clinic}&status=waitlisted`);
 await page.locator('.rsvp-table').waitFor();

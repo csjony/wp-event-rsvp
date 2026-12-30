@@ -308,4 +308,66 @@
 		min-width: 0;
 		width: 100%;
 	}
+	/* One card per guest: who they are, with the check-in button under the thumb. */
+	.rsvp-table thead {
+		display: none;
+	}
+
+	.rsvp-table tbody tr {
+		display: grid;
+		grid-template-columns: auto auto 1fr auto;
+		gap: 2px 10px;
+		padding: 10px 12px;
+	}
+
+	.rsvp-table tbody tr > td[colspan] {
+		grid-column: 1 / -1;
+	}
+
+	.wp-list-table.rsvp-table tbody tr > td {
+		display: block;
+		width: auto !important;
+		padding: 0;
+		align-self: center;
+	}
+
+	.wp-list-table.rsvp-table tbody tr > td::before {
+		content: none !important;
+	}
+
+	.rsvp-table tbody tr > td:nth-child(1):not([colspan]) {
+		grid-column: 1 / 4;
+		grid-row: 1;
+		overflow-wrap: anywhere;
+	}
+
+	.rsvp-table tbody tr > td:nth-child(6) {
+		grid-column: 4;
+		grid-row: 1;
+		text-align: right;
+	}
+
+	.rsvp-table tbody tr > td:nth-child(2) {
+		grid-column: 1;
+		padding-left: 44px !important;
+	}
+
+	/* No hovering on a phone, so the row's actions are always there. */
+	.rsvp-table .row-actions {
+		position: static;
+		padding: 2px 0 0 44px;
+	}
+
+	.wp-list-table.rsvp-table tbody tr > td:nth-child(5) {
+		display: none;
+	}
+
+	.rsvp-table tbody tr > td.rsvp-note {
+		grid-column: 1 / -1;
+		padding-left: 44px !important;
+	}
+
+	.rsvp-table tbody tr > td.rsvp-note:has(> [aria-hidden]) {
+		display: none;
+	}
 }
