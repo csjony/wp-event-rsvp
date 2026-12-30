@@ -19,7 +19,7 @@
 
 > Portfolio project, built with AI-assisted engineering.
 
-![Event RSVP walkthrough: an event page, a confirmed reply, the waiting list, the admin screens and attendees](docs/walkthrough.gif)
+![Event RSVP walkthrough: choosing an event, a reserved seat, checking people in at the door, then the same in the real WordPress](docs/walkthrough.gif)
 
 The demo opens at once: reply to an event as a guest, then run the door as the organiser. One more click starts a real WordPress in your browser with this plugin and the same events.
 
