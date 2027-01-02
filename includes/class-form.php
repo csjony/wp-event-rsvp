@@ -57,8 +57,13 @@ class Form {
 	 * @param int $event_id Event post id.
 	 */
 	public static function render( int $event_id ): string {
-		if ( Event_Post_Type::POST_TYPE !== get_post_type( $event_id ) ) {
+		// Any post can name any event: a draft's time and place are only for its editors.
+		if ( Event_Post_Type::POST_TYPE !== get_post_type( $event_id ) || ! ( Event_Post_Type::is_public( $event_id ) || current_user_can( 'edit_post', $event_id ) ) ) {
 			return '';
+		}
+		// Seats and the form's nonce go stale, so page caches are asked to skip this page.
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- the name cache plugins look for.
 		}
 		wp_enqueue_style( 'event-rsvp-form-style' ); // The block does this itself; the shortcode needs it.
 
@@ -69,8 +74,10 @@ class Form {
 		$where   = Event_Post_Type::location( $event_id );
 		$google  = Calendar::google_url( $event_id );
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- display only, set by our own redirect.
-		$result   = isset( $_GET['rsvp'] ) ? sanitize_key( wp_unslash( $_GET['rsvp'] ) ) : '';
+		$ours     = ! isset( $_GET['rsvp_for'] ) || absint( $_GET['rsvp_for'] ) === $event_id; // A page can hold several forms.
+		$result   = $ours && isset( $_GET['rsvp'] ) ? sanitize_key( wp_unslash( $_GET['rsvp'] ) ) : '';
 		$position = isset( $_GET['pos'] ) ? absint( $_GET['pos'] ) : 0;
+		$no_mail  = isset( $_GET['mail'] ) && '0' === $_GET['mail'];
 		// phpcs:enable
 		$uid     = 'event-rsvp-' . $event_id;
 		$classes = 'event-rsvp' . ( $full ? ' is-full' : '' ) . ( $open ? '' : ' is-closed' );
@@ -105,7 +112,7 @@ class Form {
 			</div>
 
 			<?php if ( $result ) : ?>
-				<p class="event-rsvp__notice is-<?php echo esc_attr( self::tone( $result ) ); ?>" role="status"><?php echo esc_html( self::message( $result, $position ) ); ?></p>
+				<p class="event-rsvp__notice is-<?php echo esc_attr( self::tone( $result ) ); ?>" role="status"><?php echo esc_html( self::message( $result, $position, $no_mail ) ); ?></p>
 			<?php endif; ?>
 
 			<?php if ( $summary['capacity'] > 0 ) : ?>
@@ -175,7 +182,7 @@ class Form {
 					<p hidden><label>Website <input name="rsvp_website" tabindex="-1" autocomplete="off"></label></p>
 					<p class="event-rsvp__actions">
 						<button type="submit" class="event-rsvp__button"><?php echo esc_html( $full ? __( 'Join the waiting list', 'event-rsvp' ) : __( 'Reserve my seat', 'event-rsvp' ) ); ?></button>
-						<small><?php esc_html_e( "We'll email you a confirmation with a link to cancel.", 'event-rsvp' ); ?></small>
+						<small><?php esc_html_e( "We'll email you a confirmation with a link to cancel. If you have already replied, that reply stands.", 'event-rsvp' ); ?></small>
 					</p>
 				</form>
 				<?php if ( $replied ) : ?>
@@ -237,12 +244,22 @@ class Form {
 		$event_id = isset( $_POST['event_id'] ) ? absint( $_POST['event_id'] ) : 0;
 		$nonce    = isset( $_POST['_rsvp_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_rsvp_nonce'] ) ) : '';
 		if ( ! wp_verify_nonce( $nonce, self::ACTION . '_' . $event_id ) ) {
-			wp_die( esc_html__( 'This form has expired. Please go back and try again.', 'event-rsvp' ), '', array( 'response' => 403 ) );
+			wp_die(
+				esc_html__( 'This form has expired. Please go back, reload the page and try again.', 'event-rsvp' ),
+				'',
+				array(
+					'response'  => 403,
+					'back_link' => true,
+				)
+			);
 		}
 
-		$args = array( 'rsvp' => 'thanks' );
+		$args = array(
+			'rsvp'     => 'thanks',
+			'rsvp_for' => $event_id,
+		);
 		if ( empty( $_POST['rsvp_website'] ) ) {
-			$response = Rsvp_Service::respond(
+			$response = Reply::from_visitor(
 				$event_id,
 				isset( $_POST['rsvp_name'] ) ? sanitize_text_field( wp_unslash( $_POST['rsvp_name'] ) ) : '',
 				isset( $_POST['rsvp_email'] ) ? sanitize_email( wp_unslash( $_POST['rsvp_email'] ) ) : '',
@@ -256,25 +273,53 @@ class Form {
 				if ( $response['position'] ) {
 					$args['pos'] = $response['position'];
 				}
-				Notifications::confirmation( $event_id, $response );
+				if ( ! $response['emailed'] ) {
+					$args['mail'] = '0';
+				}
 			}
 		}
 
-		wp_safe_redirect( add_query_arg( $args, get_permalink( $event_id ) ) . '#event-rsvp-' . $event_id . '-title' );
+		// Back to the page the form was on, which need not be the event's own.
+		$back = wp_get_referer();
+		$back = remove_query_arg( array( 'rsvp', 'rsvp_for', 'pos', 'mail' ), $back ? $back : (string) get_permalink( $event_id ) );
+		wp_safe_redirect( add_query_arg( $args, $back ) . '#event-rsvp-' . $event_id . '-title' );
 		self::finish();
 	}
 
 	/**
-	 * Handles the cancel link from the confirmation email (GET with the token).
+	 * Handles the cancel link from the confirmation email. Opening it only asks, and the
+	 * button cancels: mail scanners open every link in a message, and a link that cancelled
+	 * by itself would give away the seats of people who never touched it.
 	 */
 	public static function handle_cancel(): void {
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- the secret token is the proof here.
-		$event_id = isset( $_GET['event_id'] ) ? absint( $_GET['event_id'] ) : 0;
-		$token    = isset( $_GET['token'] ) ? sanitize_text_field( wp_unslash( $_GET['token'] ) ) : '';
+		// phpcs:disable WordPress.Security.NonceVerification -- the secret token is the proof here.
+		$event_id = isset( $_REQUEST['event_id'] ) ? absint( $_REQUEST['event_id'] ) : 0;
+		$token    = isset( $_REQUEST['token'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['token'] ) ) : '';
 		// phpcs:enable
-		$result = Rsvp_Service::cancel( $event_id, $token );
-		wp_safe_redirect( add_query_arg( 'rsvp', is_wp_error( $result ) ? 'rsvp_not_found' : 'cancelled', get_permalink( $event_id ) ) );
-		self::finish();
+		$title   = Event_Post_Type::plain_title( $event_id );
+		$pressed = isset( $_SERVER['REQUEST_METHOD'] ) && 'POST' === $_SERVER['REQUEST_METHOD'];
+		if ( $pressed ? is_wp_error( Rsvp_Service::cancel( $event_id, $token ) ) : ! Rsvp_Service::can_cancel( $event_id, $token ) ) {
+			wp_die( esc_html__( 'That cancellation link is not valid. It may have been used already, or there is a newer one in your inbox.', 'event-rsvp' ), esc_html__( 'Link not valid', 'event-rsvp' ), array( 'response' => 404 ) );
+		}
+
+		if ( $pressed ) {
+			$page = '<h1>' . esc_html__( 'Your RSVP is cancelled', 'event-rsvp' ) . '</h1><p>'
+				/* translators: %s: event title. */
+				. esc_html( sprintf( __( 'You are no longer on the list for %s. Thank you for letting the organisers know.', 'event-rsvp' ), $title ) ) . '</p>'
+				. '<p><a href="' . esc_url( (string) get_permalink( $event_id ) ) . '">' . esc_html__( 'Back to the event', 'event-rsvp' ) . '</a></p>';
+		} else {
+			$page = '<h1>' . esc_html__( 'Cancel your RSVP?', 'event-rsvp' ) . '</h1><p>'
+				/* translators: %s: event title. */
+				. esc_html( sprintf( __( 'You have a reply for %s. If you can no longer come, cancel it here and your place goes to someone else.', 'event-rsvp' ), $title ) ) . '</p>'
+				. '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">'
+				. '<input type="hidden" name="action" value="' . esc_attr( self::CANCEL ) . '">'
+				. '<input type="hidden" name="event_id" value="' . esc_attr( (string) $event_id ) . '">'
+				. '<input type="hidden" name="token" value="' . esc_attr( $token ) . '">'
+				. '<p><button type="submit" class="button">' . esc_html__( 'Yes, cancel my RSVP', 'event-rsvp' ) . '</button> '
+				. '<a href="' . esc_url( (string) get_permalink( $event_id ) ) . '">' . esc_html__( 'Keep it', 'event-rsvp' ) . '</a></p></form>';
+		}
+		// wp_die() is WordPress's own small page, so this works whatever the theme.
+		wp_die( $page, esc_html( $title ), array( 'response' => 200 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
 	}
 
 	/**
@@ -282,8 +327,16 @@ class Form {
 	 *
 	 * @param string $code     Result code.
 	 * @param int    $position Place in the waiting list, when known.
+	 * @param bool   $no_mail  Whether the email could not be sent.
 	 */
-	public static function message( string $code, int $position = 0 ): string {
+	public static function message( string $code, int $position = 0, bool $no_mail = false ): string {
+		if ( $no_mail && 'confirmed' === $code ) {
+			return __( "You're in, but we couldn't send the email with the details. Please make a note of the date, and tell the organisers if your plans change.", 'event-rsvp' );
+		}
+		if ( $no_mail && Rsvp_Service::WAITLISTED === $code ) {
+			/* translators: %d: place in the waiting list. */
+			return sprintf( __( "You're number %d on the waiting list, but we couldn't send you an email. Please check back with the organisers.", 'event-rsvp' ), $position );
+		}
 		$messages = array(
 			'thanks'         => __( 'Thanks!', 'event-rsvp' ),
 			'confirmed'      => __( "You're in! We've emailed you the details and a link to cancel if your plans change.", 'event-rsvp' ),
@@ -291,10 +344,10 @@ class Form {
 				/* translators: %d: place in the waiting list. */
 				? sprintf( __( "The event is full, so you're number %d on the waiting list. We'll email you the moment a seat opens.", 'event-rsvp' ), $position )
 				: __( "The event is full, so you're on the waiting list. We'll email you if a seat opens.", 'event-rsvp' ),
-			'cancelled'      => __( 'Your RSVP is cancelled.', 'event-rsvp' ),
-			'rsvp_duplicate' => __( 'You have already responded to this event.', 'event-rsvp' ),
 			'rsvp_closed'    => __( 'RSVPs for this event are closed.', 'event-rsvp' ),
-			'rsvp_not_found' => __( 'That cancellation link is not valid.', 'event-rsvp' ),
+			'rsvp_busy'      => __( 'Lots of people are responding right now. Please try again.', 'event-rsvp' ),
+			'rsvp_too_many'  => __( 'Too many replies from your network. Please try again in a few minutes.', 'event-rsvp' ),
+			'rsvp_not_saved' => __( 'Your reply could not be saved. Please try again.', 'event-rsvp' ),
 		);
 		return $messages[ $code ] ?? __( 'Please check your details and try again.', 'event-rsvp' );
 	}
@@ -305,7 +358,7 @@ class Form {
 	 * @param string $code Result code.
 	 */
 	private static function tone( string $code ): string {
-		if ( in_array( $code, array( 'confirmed', 'thanks', 'cancelled' ), true ) ) {
+		if ( in_array( $code, array( 'confirmed', 'thanks' ), true ) ) {
 			return 'success';
 		}
 		return 'waitlisted' === $code ? 'warning' : 'error';

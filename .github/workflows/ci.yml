@@ -32,13 +32,34 @@ jobs:
           php-version: ${{ matrix.php }}
           extensions: mysqli
           coverage: none
+      - run: composer validate --strict
       - run: composer install --no-interaction --prefer-dist
+      - run: composer audit
       - run: vendor/bin/phpcs
       - run: vendor/bin/phpunit
 
+  oldest:
+    name: WordPress 6.6 on PHP 8.1
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Reply, fill up and delete an event on the oldest supported versions
+        run: |
+          mkdir -p build/event-rsvp result
+          cp -r wp-event-rsvp.php uninstall.php readme.txt includes blocks assets build/event-rsvp/
+          npx --yes @wp-playground/cli@3 run-blueprint --php=8.1 --wp=6.6 \
+            --mount=./build/event-rsvp:/wordpress/wp-content/plugins/event-rsvp \
+            --mount=./result:/result \
+            --blueprint=.github/scripts/oldest.json
+          cat result/oldest.txt
+          grep -q "^works on WordPress 6.6.* PHP 8.1" result/oldest.txt
+
   package:
     runs-on: ubuntu-latest
-    needs: test
+    needs: [test, oldest]
     steps:
       - uses: actions/checkout@v4
       - name: Build the installable plugin zip

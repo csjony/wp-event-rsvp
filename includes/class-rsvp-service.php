@@ -19,6 +19,11 @@ class Rsvp_Service {
 	const MAX_GUESTS  = 5;
 	const NOTE_LENGTH = 500;
 
+	const NAME_LENGTH  = 200;
+	const EMAIL_LENGTH = 254;
+
+	const PROMOTE_HOOK = 'event_rsvp_promote_waitlist';
+
 	/**
 	 * Records a response. Seats are counted under a per-event lock, so two people can't take
 	 * the last seat at the same moment. Over capacity, the response goes on the waiting list.
@@ -38,7 +43,8 @@ class Rsvp_Service {
 		$name  = sanitize_text_field( $name );
 		$email = strtolower( sanitize_email( $email ) );
 		$note  = mb_substr( sanitize_textarea_field( $note ), 0, self::NOTE_LENGTH );
-		if ( '' === $name || ! is_email( $email ) ) {
+		// The lengths are the table's: $wpdb refuses a longer value without writing anything.
+		if ( '' === $name || mb_strlen( $name ) > self::NAME_LENGTH || ! is_email( $email ) || strlen( $email ) > self::EMAIL_LENGTH ) {
 			return new \WP_Error( 'rsvp_invalid', __( 'Please give your name and a valid email address.', 'event-rsvp' ), array( 'status' => 400 ) );
 		}
 		if ( $guests < 0 || $guests > self::MAX_GUESTS ) {
@@ -49,7 +55,7 @@ class Rsvp_Service {
 			return new \WP_Error( 'rsvp_closed', __( 'RSVPs for this event are closed.', 'event-rsvp' ), array( 'status' => 409 ) );
 		}
 
-		$lock = 'event_rsvp_' . $event_id;
+		$lock = self::lock_name( $event_id );
 		if ( ! self::lock( $lock ) ) {
 			return new \WP_Error( 'rsvp_busy', __( 'Lots of people are responding right now. Please try again.', 'event-rsvp' ), array( 'status' => 503 ) );
 		}
@@ -58,7 +64,14 @@ class Rsvp_Service {
 			$table    = Schema::table();
 			$existing = $wpdb->get_row( $wpdb->prepare( "SELECT id, status FROM {$table} WHERE event_id = %d AND email = %s", $event_id, $email ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			if ( $existing && self::CANCELLED !== $existing->status ) {
-				return new \WP_Error( 'rsvp_duplicate', __( 'You have already responded to this event.', 'event-rsvp' ), array( 'status' => 409 ) );
+				return new \WP_Error(
+					'rsvp_duplicate',
+					__( 'You have already responded to this event.', 'event-rsvp' ),
+					array(
+						'status' => 409,
+						'id'     => (int) $existing->id,
+					)
+				);
 			}
 
 			$capacity = Event_Post_Type::capacity( $event_id );
@@ -77,11 +90,14 @@ class Rsvp_Service {
 			);
 
 			if ( $existing ) {
-				$wpdb->update( $table, $row, array( 'id' => $existing->id ) );
-				$id = (int) $existing->id;
+				$saved = $wpdb->update( $table, $row, array( 'id' => $existing->id ) );
+				$id    = (int) $existing->id;
 			} else {
-				$wpdb->insert( $table, $row );
-				$id = (int) $wpdb->insert_id;
+				$saved = $wpdb->insert( $table, $row );
+				$id    = (int) $wpdb->insert_id;
+			}
+			if ( false === $saved ) { // Never tell someone they have a seat that isn't written down.
+				return new \WP_Error( 'rsvp_not_saved', __( 'Your reply could not be saved. Please try again.', 'event-rsvp' ), array( 'status' => 500 ) );
 			}
 		} finally {
 			self::unlock( $lock );
@@ -143,7 +159,21 @@ class Rsvp_Service {
 	}
 
 	/**
-	 * Marks a confirmed guest as arrived, or takes the mark off.
+	 * Gives a response a new cancel token, for a guest who lost the first email. The
+	 * old link stops working: only a hash is stored, so it can't be sent again.
+	 *
+	 * @param int $response_id Response id.
+	 */
+	public static function renew_token( int $response_id ): string {
+		global $wpdb;
+		$token = wp_generate_password( 32, false );
+		$wpdb->update( Schema::table(), array( 'token_hash' => hash( 'sha256', $token ) ), array( 'id' => $response_id ) );
+		return $token;
+	}
+
+	/**
+	 * Marks a confirmed guest as arrived, or takes the mark off. A second check-in
+	 * keeps the first time.
 	 *
 	 * @param int  $event_id    Event post id.
 	 * @param int  $response_id Response id.
@@ -159,7 +189,16 @@ class Rsvp_Service {
 		if ( self::CONFIRMED !== $row->status ) {
 			return new \WP_Error( 'rsvp_not_confirmed', __( 'Only confirmed guests can be checked in.', 'event-rsvp' ), array( 'status' => 409 ) );
 		}
-		$wpdb->update( Schema::table(), array( 'checked_in_at' => $arrived ? current_time( 'mysql', true ) : null ), array( 'id' => $response_id ) );
+		if ( ( null === $row->checked_in_at ) === $arrived ) {
+			$wpdb->update(
+				Schema::table(),
+				array( 'checked_in_at' => $arrived ? current_time( 'mysql', true ) : null ),
+				array(
+					'id'     => $response_id,
+					'status' => self::CONFIRMED,
+				)
+			);
+		}
 		return self::find( $event_id, $response_id );
 	}
 
@@ -173,11 +212,19 @@ class Rsvp_Service {
 	 */
 	public static function confirm( int $event_id, int $response_id ) {
 		global $wpdb;
-		$row = self::find( $event_id, $response_id );
-		if ( ! $row || self::WAITLISTED !== $row->status ) {
+		// The status is part of the update, so a guest who cancels at this moment stays cancelled.
+		$confirmed = $wpdb->update(
+			Schema::table(),
+			array( 'status' => self::CONFIRMED ),
+			array(
+				'id'       => $response_id,
+				'event_id' => $event_id,
+				'status'   => self::WAITLISTED,
+			)
+		);
+		if ( ! $confirmed ) {
 			return new \WP_Error( 'rsvp_not_waiting', __( 'That response is not on the waiting list.', 'event-rsvp' ), array( 'status' => 409 ) );
 		}
-		$wpdb->update( Schema::table(), array( 'status' => self::CONFIRMED ), array( 'id' => $response_id ) );
 		do_action( 'event_rsvp_promoted', $response_id, $event_id );
 		return true;
 	}
@@ -203,6 +250,14 @@ class Rsvp_Service {
 			),
 			array( 'id' => $response_id )
 		);
+
+		/**
+		 * Fires after an organiser cancels someone's response.
+		 *
+		 * @param int $response_id Response id.
+		 * @param int $event_id    Event post id.
+		 */
+		do_action( 'event_rsvp_cancelled_by_organiser', $response_id, $event_id );
 		self::promote_waitlist( $event_id );
 		return true;
 	}
@@ -220,7 +275,7 @@ class Rsvp_Service {
 
 		$updated = $wpdb->query(
 			$wpdb->prepare(
-				"UPDATE {$table} SET status = %s WHERE event_id = %d AND token_hash = %s AND status <> %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				"UPDATE {$table} SET status = %s, checked_in_at = NULL WHERE event_id = %d AND token_hash = %s AND status <> %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				self::CANCELLED,
 				$event_id,
 				hash( 'sha256', $token ),
@@ -235,16 +290,36 @@ class Rsvp_Service {
 	}
 
 	/**
-	 * Confirms waiting-list responses, oldest first, while seats remain.
+	 * Whether a token opens a response that can still be cancelled.
+	 *
+	 * @param int    $event_id Event post id.
+	 * @param string $token    Token from the email.
+	 */
+	public static function can_cancel( int $event_id, string $token ): bool {
+		global $wpdb;
+		$table = Schema::table();
+		return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE event_id = %d AND token_hash = %s AND status <> %s", $event_id, hash( 'sha256', $token ), self::CANCELLED ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/**
+	 * Confirms waiting-list responses, oldest first, while seats remain. Once the event
+	 * has started or is no longer published nobody is moved up, so nobody is told to come
+	 * to something that is over; an organiser can still confirm people by hand.
 	 *
 	 * @param int $event_id Event post id.
 	 */
 	public static function promote_waitlist( int $event_id ): void {
 		global $wpdb;
+		if ( ! Event_Post_Type::is_open( $event_id ) ) {
+			return;
+		}
 		$capacity = Event_Post_Type::capacity( $event_id );
 		$table    = Schema::table();
-		$lock     = 'event_rsvp_' . $event_id;
+		$lock     = self::lock_name( $event_id );
+		$promoted = array();
 		if ( ! self::lock( $lock ) ) {
+			// The freed seat must not be forgotten: WP-Cron tries again in a minute.
+			wp_schedule_single_event( time() + MINUTE_IN_SECONDS, self::PROMOTE_HOOK, array( $event_id ) );
 			return;
 		}
 		try {
@@ -255,13 +330,46 @@ class Rsvp_Service {
 				if ( $capacity > 0 && $taken + $seats > $capacity ) {
 					continue; // A smaller party further down may still fit.
 				}
-				$wpdb->update( $table, array( 'status' => self::CONFIRMED ), array( 'id' => $row->id ) );
-				$taken += $seats;
-				do_action( 'event_rsvp_promoted', (int) $row->id, $event_id );
+				$moved = $wpdb->update(
+					$table,
+					array( 'status' => self::CONFIRMED ),
+					array(
+						'id'     => $row->id,
+						'status' => self::WAITLISTED, // Not if they cancelled since the list was read.
+					)
+				);
+				if ( $moved ) {
+					$taken     += $seats;
+					$promoted[] = (int) $row->id;
+				}
 			}
 		} finally {
 			self::unlock( $lock );
 		}
+		// Emails go out after the lock is released: a slow mail server must not keep guests from replying.
+		foreach ( $promoted as $id ) {
+			do_action( 'event_rsvp_promoted', $id, $event_id );
+		}
+	}
+
+	/**
+	 * Deletes an event's responses, when the event itself is deleted for good.
+	 *
+	 * @param int $event_id Event post id.
+	 */
+	public static function forget_event( int $event_id ): void {
+		global $wpdb;
+		$wpdb->delete( Schema::table(), array( 'event_id' => $event_id ) );
+	}
+
+	/**
+	 * The lock for one event. MySQL's named locks are shared by the whole server, so the
+	 * name carries the database and table too: another site there has an event 12 as well.
+	 *
+	 * @param int $event_id Event post id.
+	 */
+	private static function lock_name( int $event_id ): string {
+		return 'event_rsvp_' . substr( md5( DB_NAME . '.' . Schema::table() ), 0, 16 ) . '_' . $event_id;
 	}
 
 	/**

@@ -125,7 +125,7 @@ class Admin {
 	}
 
 	/**
-	 * Prints the details box. Times are entered and stored in UTC.
+	 * Prints the details box. The start is entered on the site's clock and stored in UTC.
 	 *
 	 * @param \WP_Post $post Event.
 	 */
@@ -136,8 +136,8 @@ class Admin {
 		?>
 		<div class="rsvp-details">
 			<p>
-				<label for="rsvp-starts"><?php esc_html_e( 'Starts (UTC)', 'event-rsvp' ); ?></label>
-				<input id="rsvp-starts" type="datetime-local" class="widefat" name="_rsvp_starts_at" value="<?php echo esc_attr( $start ? $start->format( 'Y-m-d\TH:i' ) : '' ); ?>">
+				<label for="rsvp-starts"><?php /* translators: %s: the site's time zone. */ echo esc_html( sprintf( __( 'Starts (%s)', 'event-rsvp' ), Form::zone( $start ? $start : new \DateTimeImmutable() ) ) ); ?></label>
+				<input id="rsvp-starts" type="datetime-local" class="widefat" name="_rsvp_starts_at" value="<?php echo esc_attr( $start ? $start->setTimezone( wp_timezone() )->format( 'Y-m-d\TH:i' ) : '' ); ?>">
 			</p>
 			<p>
 				<label for="rsvp-duration"><?php esc_html_e( 'Length', 'event-rsvp' ); ?></label>
@@ -179,15 +179,17 @@ class Admin {
 		if ( ! wp_verify_nonce( $nonce, 'event_rsvp_save_' . $post_id ) || ! current_user_can( 'edit_post', $post_id ) ) {
 			return;
 		}
-		foreach ( array( '_rsvp_starts_at', '_rsvp_duration', '_rsvp_capacity', '_rsvp_location' ) as $key ) {
+		if ( isset( $_POST['_rsvp_starts_at'] ) ) {
+			update_post_meta( $post_id, '_rsvp_starts_at', Event_Post_Type::local_to_utc( sanitize_text_field( wp_unslash( $_POST['_rsvp_starts_at'] ) ) ) );
+		}
+		foreach ( array( '_rsvp_duration', '_rsvp_capacity', '_rsvp_location' ) as $key ) {
 			if ( isset( $_POST[ $key ] ) ) {
 				// Sanitised by the callbacks given to register_post_meta().
-				update_post_meta( $post_id, $key, wp_unslash( $_POST[ $key ] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-				if ( '_rsvp_capacity' === $key ) {
-					Rsvp_Service::promote_waitlist( $post_id ); // More seats may let people in.
-				}
+				update_post_meta( $post_id, $key, $_POST[ $key ] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- update_post_meta() unslashes.
 			}
 		}
+		// More seats may let people in. Last, so the emails carry the place and time just saved.
+		Rsvp_Service::promote_waitlist( $post_id );
 	}
 
 	/**
@@ -242,6 +244,7 @@ class Admin {
 		nocache_headers();
 		header( 'Content-Type: text/csv; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="rsvps-' . $event_id . '.csv"' );
+		echo "\xEF\xBB\xBF"; // Without this mark Excel reads the file as Latin-1 and breaks accented names.
 		echo self::to_csv( Rsvp_Service::responses( $event_id ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV, cells escaped in to_csv().
 		exit;
 	}
@@ -257,7 +260,7 @@ class Admin {
 		fputcsv( $out, array( 'Name', 'Email', 'Guests', 'Status', 'Responded (UTC)', 'Checked in (UTC)', 'Note' ), ',', '"', '' );
 		foreach ( $rows as $r ) {
 			$cells = array( $r->name, $r->email, (string) $r->guests, $r->status, $r->created_at, (string) ( $r->checked_in_at ?? '' ), (string) ( $r->note ?? '' ) );
-			$cells = array_map( static fn( $c ) => preg_match( '/^[=+\-@\t\r]/', (string) $c ) ? "'" . $c : (string) $c, $cells );
+			$cells = array_map( static fn( $c ) => preg_match( '/^[=+\-@\t\r\n]/', (string) $c ) ? "'" . $c : (string) $c, $cells );
 			fputcsv( $out, $cells, ',', '"', '' );
 		}
 		rewind( $out );

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "steps": [
+    { "step": "activatePlugin", "pluginPath": "event-rsvp/wp-event-rsvp.php" },
+    {
+      "step": "runPHP",
+      "code": "<?php require '/wordpress/wp-load.php'; add_filter( 'pre_wp_mail', '__return_true' ); $id = wp_insert_post( array( 'post_type' => 'rsvp_event', 'post_status' => 'publish', 'post_title' => 'Meetup' ) ); update_post_meta( $id, '_rsvp_capacity', 1 ); update_post_meta( $id, '_rsvp_starts_at', gmdate( 'Y-m-d H:i', time() + 86400 ) ); $a = EventRsvp\\Reply::from_visitor( $id, 'Ana', 'ana@example.com', 0, '' ); $b = EventRsvp\\Reply::from_visitor( $id, 'Ben', 'ben@example.com', 0, '' ); $html = do_shortcode( '[event_rsvp event=\"' . $id . '\"]' ); $ok = 'confirmed' === $a['status'] && 'waitlisted' === $b['status'] && str_contains( $html, 'Full, with 1 person' ); wp_delete_post( $id, true ); $ok = $ok && array() === EventRsvp\\Rsvp_Service::responses( $id ); $line = ( $ok ? 'works' : 'broken' ) . ' on WordPress ' . get_bloginfo( 'version' ) . ' and PHP ' . PHP_VERSION; file_put_contents( '/result/oldest.txt', $line ); if ( ! $ok ) { throw new Exception( $line ); }"
+    }
+  ]
+}

@@ -52,7 +52,7 @@ class Calendar {
 		return add_query_arg(
 			array(
 				'action'   => 'TEMPLATE',
-				'text'     => rawurlencode( wp_strip_all_tags( get_the_title( $event_id ) ) ),
+				'text'     => rawurlencode( Event_Post_Type::plain_title( $event_id ) ),
 				'dates'    => $start->format( 'Ymd\THis\Z' ) . '/' . $end->format( 'Ymd\THis\Z' ),
 				'location' => rawurlencode( Event_Post_Type::location( $event_id ) ),
 				'details'  => rawurlencode( (string) get_permalink( $event_id ) ),
@@ -89,7 +89,7 @@ class Calendar {
 		$post  = get_post( $event_id );
 		$start = Event_Post_Type::starts_at( $event_id );
 		$end   = Event_Post_Type::ends_at( $event_id );
-		if ( ! $post || Event_Post_Type::POST_TYPE !== $post->post_type || 'publish' !== $post->post_status || ! $start || ! $end ) {
+		if ( ! $post || ! Event_Post_Type::is_public( $event_id ) || ! $start || ! $end ) {
 			return '';
 		}
 		$host  = (string) wp_parse_url( home_url(), PHP_URL_HOST );
@@ -107,7 +107,7 @@ class Calendar {
 			'SUMMARY:' . self::text( get_the_title( $event_id ) ),
 			'LOCATION:' . self::text( Event_Post_Type::location( $event_id ) ),
 			'DESCRIPTION:' . self::text( wp_trim_words( wp_strip_all_tags( strip_shortcodes( $post->post_content ) ), 60 ) . "\n\n" . get_permalink( $event_id ) ),
-			'URL:' . self::text( (string) get_permalink( $event_id ) ),
+			'URL:' . get_permalink( $event_id ),
 			'END:VEVENT',
 			'END:VCALENDAR',
 		);

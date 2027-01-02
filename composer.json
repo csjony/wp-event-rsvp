@@ -18,10 +18,10 @@
         "lint": "phpcs"
     },
     "require-dev": {
-        "johnpbloch/wordpress-core": "*",
-        "phpunit/phpunit": "*",
-        "wp-coding-standards/wpcs": "*",
-        "wp-phpunit/wp-phpunit": "*",
-        "yoast/phpunit-polyfills": "*"
+        "johnpbloch/wordpress-core": "^7.2",
+        "phpunit/phpunit": "^12.5",
+        "wp-coding-standards/wpcs": "^3.4",
+        "wp-phpunit/wp-phpunit": "^7.2",
+        "yoast/phpunit-polyfills": "^4.0"
     }
 }

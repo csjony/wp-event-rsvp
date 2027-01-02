@@ -54,7 +54,7 @@ class RestTest extends Rsvp_Test_Case {
 
 		$res = $this->request( 'POST', "/events/{$event}/responses", array( 'name' => 'Ana', 'email' => 'ana@example.com' ) );
 		$this->assertSame( 201, $res->get_status() );
-		$this->assertSame( array( 'status' => 'confirmed' ), $res->get_data() );
+		$this->assertSame( array( 'status' => 'confirmed', 'emailed' => true ), $res->get_data() );
 
 		$bad = $this->request( 'POST', "/events/{$event}/responses", array( 'name' => 'Ben', 'email' => 'nope' ) );
 		$this->assertSame( 400, $bad->get_status() );

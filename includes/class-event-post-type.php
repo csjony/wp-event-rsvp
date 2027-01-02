@@ -36,6 +36,12 @@ class Event_Post_Type {
 			)
 		);
 
+		add_filter( 'rest_prepare_' . self::POST_TYPE, array( self::class, 'hide_protected_meta' ), 10, 2 );
+		// Seats can also be added through the REST API or by another plugin's editor.
+		add_action( 'rest_after_insert_' . self::POST_TYPE, static fn( \WP_Post $post ) => Rsvp_Service::promote_waitlist( $post->ID ) );
+		// The guest list goes with the event when it's deleted for good, not when it's in the bin.
+		add_action( 'deleted_post_' . self::POST_TYPE, array( Rsvp_Service::class, 'forget_event' ) );
+
 		$meta = array(
 			'_rsvp_starts_at' => array(
 				'type'              => 'string',
@@ -68,6 +74,42 @@ class Event_Post_Type {
 	}
 
 	/**
+	 * Whether anyone may see the event: published, and its password given if it has one.
+	 *
+	 * @param int $event_id Event post id.
+	 */
+	public static function is_public( int $event_id ): bool {
+		$post = get_post( $event_id );
+		return $post && self::POST_TYPE === $post->post_type && 'publish' === $post->post_status && ! post_password_required( $post );
+	}
+
+	/**
+	 * The title as plain text, for emails and calendars: get_the_title() gives HTML, in
+	 * which an apostrophe is "&#8217;".
+	 *
+	 * @param int $event_id Event post id.
+	 */
+	public static function plain_title( int $event_id ): string {
+		return html_entity_decode( wp_strip_all_tags( get_the_title( $event_id ) ), ENT_QUOTES, 'UTF-8' );
+	}
+
+	/**
+	 * Leaves the place and time out of the REST API for an event behind a password. Core
+	 * hides the content of such a post, but not its meta.
+	 *
+	 * @param \WP_REST_Response $response Response.
+	 * @param \WP_Post          $post     Event.
+	 */
+	public static function hide_protected_meta( \WP_REST_Response $response, \WP_Post $post ): \WP_REST_Response {
+		if ( '' !== $post->post_password && ! current_user_can( 'edit_post', $post->ID ) ) {
+			$data = $response->get_data();
+			unset( $data['meta'] );
+			$response->set_data( $data );
+		}
+		return $response;
+	}
+
+	/**
 	 * Keeps only a valid date and time, in UTC, stored as "Y-m-d H:i". Takes that
 	 * format, the "Y-m-d\TH:i" a datetime-local input sends, and seconds on either.
 	 *
@@ -76,11 +118,26 @@ class Event_Post_Type {
 	public static function sanitize_datetime( $value ): string {
 		$value = is_string( $value ) ? str_replace( 'T', ' ', trim( $value ) ) : '';
 		$utc   = new \DateTimeZone( 'UTC' );
-		$date  = \DateTimeImmutable::createFromFormat( '!Y-m-d H:i', $value, $utc );
-		if ( ! $date ) {
-			$date = \DateTimeImmutable::createFromFormat( '!Y-m-d H:i:s', $value, $utc );
+		foreach ( array( 'Y-m-d H:i', 'Y-m-d H:i:s' ) as $format ) {
+			$date = \DateTimeImmutable::createFromFormat( '!' . $format, $value, $utc );
+			if ( $date && $date->format( $format ) === $value ) { // PHP would turn 31 February into 3 March.
+				return $date->format( 'Y-m-d H:i' );
+			}
 		}
-		return $date ? $date->format( 'Y-m-d H:i' ) : '';
+		return '';
+	}
+
+	/**
+	 * A date and time on the site's clock, as the editor's picker sends it, in UTC.
+	 *
+	 * @param string $value "Y-m-d\TH:i" in the site's time zone.
+	 */
+	public static function local_to_utc( string $value ): string {
+		$clean = self::sanitize_datetime( $value );
+		if ( '' === $clean ) {
+			return '';
+		}
+		return ( new \DateTimeImmutable( $clean, wp_timezone() ) )->setTimezone( new \DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i' );
 	}
 
 	/**

@@ -58,12 +58,13 @@ class Rest_Controller {
 						'name'   => array(
 							'type'      => 'string',
 							'required'  => true,
-							'maxLength' => 200,
+							'maxLength' => Rsvp_Service::NAME_LENGTH,
 						),
 						'email'  => array(
-							'type'     => 'string',
-							'format'   => 'email',
-							'required' => true,
+							'type'      => 'string',
+							'format'    => 'email',
+							'required'  => true,
+							'maxLength' => Rsvp_Service::EMAIL_LENGTH,
 						),
 						'guests' => array(
 							'type'    => 'integer',
@@ -110,9 +111,8 @@ class Rest_Controller {
 	 * @param \WP_REST_Request $request Request.
 	 */
 	public static function summary( \WP_REST_Request $request ) {
-		$id   = (int) $request['id'];
-		$post = get_post( $id );
-		if ( ! $post || Event_Post_Type::POST_TYPE !== $post->post_type || 'publish' !== $post->post_status ) {
+		$id = (int) $request['id'];
+		if ( ! Event_Post_Type::is_public( $id ) ) {
 			return new \WP_Error( 'rest_not_found', __( 'Event not found.', 'event-rsvp' ), array( 'status' => 404 ) );
 		}
 		return rest_ensure_response( Rsvp_Service::summary( $id ) + array( 'open' => Event_Post_Type::is_open( $id ) ) );
@@ -150,8 +150,8 @@ class Rest_Controller {
 			'guests'        => (int) $r->guests,
 			'status'        => $r->status,
 			'note'          => (string) $r->note,
-			'created_at'    => mysql_to_rfc3339( $r->created_at ),
-			'checked_in_at' => $r->checked_in_at ? mysql_to_rfc3339( $r->checked_in_at ) : null,
+			'created_at'    => mysql_to_rfc3339( $r->created_at ) . 'Z',
+			'checked_in_at' => $r->checked_in_at ? mysql_to_rfc3339( $r->checked_in_at ) . 'Z' : null,
 		);
 	}
 
@@ -161,12 +161,14 @@ class Rest_Controller {
 	 * @param \WP_REST_Request $request Request.
 	 */
 	public static function create( \WP_REST_Request $request ) {
-		$result = Rsvp_Service::respond( (int) $request['id'], (string) $request['name'], (string) $request['email'], (int) $request['guests'], (string) $request['note'] );
+		$result = Reply::from_visitor( (int) $request['id'], (string) $request['name'], (string) $request['email'], (int) $request['guests'], (string) $request['note'] );
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
-		Notifications::confirmation( (int) $request['id'], $result );
-		$body = array( 'status' => $result['status'] );
+		$body = array(
+			'status'  => $result['status'],
+			'emailed' => $result['emailed'],
+		);
 		if ( $result['position'] ) {
 			$body['position'] = $result['position'];
 		}

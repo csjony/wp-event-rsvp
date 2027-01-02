@@ -31,7 +31,7 @@ export class Event {
   }
   reply(name, email, guests, note = "") {
     const old = this.people.find((p) => p.email === email.toLowerCase());
-    if (old && old.status !== "cancelled") return { error: "You have already responded to this event." };
+    if (old && old.status !== "cancelled") return { person: old }; // The first reply stands.
     const person = old ?? { id: this.next++ };
     const status = this.taken + 1 + guests > this.seats ? "waitlisted" : "confirmed";
     Object.assign(person, { name, email: email.toLowerCase(), guests, note, status, in: null });
@@ -235,8 +235,7 @@ document.addEventListener("submit", (ev) => {
   const f = new FormData(ev.target);
   const name = f.get("name").trim();
   if (!name) return void ($("problem").textContent = "Please give your name.");
-  const { person, error } = at.reply(name, f.get("email").trim(), +f.get("guests"), f.get("note").trim());
-  if (error) return void ($("problem").textContent = error);
+  const { person } = at.reply(name, f.get("email").trim(), +f.get("guests"), f.get("note").trim());
   mine.set(at, person);
   said = "";
   draw();

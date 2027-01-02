@@ -67,7 +67,11 @@ class Attendees_Page {
 				),
 			);
 		}
-		return get_posts( $args );
+		// Someone who can only write their own events doesn't see the others, drafts included.
+		if ( ! current_user_can( 'edit_others_posts' ) ) {
+			$args['author'] = get_current_user_id();
+		}
+		return array_values( array_filter( get_posts( $args ), static fn( $event ) => current_user_can( 'edit_post', $event->ID ) ) );
 	}
 
 	/**
@@ -142,7 +146,8 @@ class Attendees_Page {
 		if ( 'checked_in' === $status ) {
 			$rows = array_values( array_filter( $rows, static fn( $r ) => null !== $r->checked_in_at ) );
 		}
-		self::table( $event_id, $rows );
+		$waiting = array_values( wp_list_pluck( wp_list_filter( $all, array( 'status' => Rsvp_Service::WAITLISTED ) ), 'id' ) );
+		self::table( $event_id, $rows, array_flip( $waiting ) );
 		echo '</div>';
 	}
 
@@ -195,8 +200,9 @@ class Attendees_Page {
 	 *
 	 * @param int                $event_id Event id.
 	 * @param array<int, object> $rows     Responses.
+	 * @param array<int, int>    $line     Waiting response ids, each with its place from 0.
 	 */
-	private static function table( int $event_id, array $rows ): void {
+	private static function table( int $event_id, array $rows, array $line ): void {
 		echo '<table class="wp-list-table widefat fixed striped rsvp-table"><thead><tr>';
 		foreach ( array( __( 'Name', 'event-rsvp' ), __( 'Party', 'event-rsvp' ), __( 'Status', 'event-rsvp' ), __( 'Note', 'event-rsvp' ), __( 'Responded', 'event-rsvp' ), __( 'Door', 'event-rsvp' ) ) as $i => $heading ) {
 			echo '<th scope="col" class="col-' . esc_attr( (string) $i ) . '">' . esc_html( $heading ) . '</th>';
@@ -219,7 +225,7 @@ class Attendees_Page {
 			)[ $r->status ] ?? $r->status;
 			if ( Rsvp_Service::WAITLISTED === $r->status ) {
 				/* translators: 1: "Waiting", 2: place in line. */
-				$label = sprintf( __( '%1$s · #%2$d', 'event-rsvp' ), $label, Rsvp_Service::waitlist_position( $event_id, (int) $r->id ) );
+				$label = sprintf( __( '%1$s · #%2$d', 'event-rsvp' ), $label, ( $line[ (int) $r->id ] ?? 0 ) + 1 );
 			}
 			echo '<td><span class="rsvp-pill is-' . esc_attr( $r->status ) . '">' . esc_html( $label ) . '</span></td>';
 			echo '<td class="rsvp-note">' . ( '' !== (string) $r->note ? esc_html( $r->note ) : '<span aria-hidden="true">&mdash;</span>' ) . '</td>';
@@ -277,7 +283,7 @@ class Attendees_Page {
 	 * @param string $classes     Button classes.
 	 */
 	private static function button( int $event_id, int $response_id, string $op, string $label, string $classes ): string {
-		$confirm = 'cancel' === $op ? ' onsubmit="return confirm(' . esc_attr( wp_json_encode( __( 'Cancel this RSVP? The seats go to the waiting list.', 'event-rsvp' ) ) ) . ')"' : '';
+		$confirm = 'cancel' === $op ? ' onsubmit="return confirm(' . esc_attr( wp_json_encode( __( 'Cancel this RSVP? They get an email, and the seats go to the waiting list.', 'event-rsvp' ) ) ) . ')"' : '';
 		return '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="rsvp-inline"' . $confirm . '>'
 			. '<input type="hidden" name="action" value="' . esc_attr( self::ACTION ) . '">'
 			. '<input type="hidden" name="event_id" value="' . esc_attr( (string) $event_id ) . '">'
@@ -329,7 +335,7 @@ class Attendees_Page {
 			'check_in'           => __( 'Checked in.', 'event-rsvp' ),
 			'undo_check_in'      => __( 'Check-in undone.', 'event-rsvp' ),
 			'confirm'            => __( 'Confirmed from the waiting list, and emailed.', 'event-rsvp' ),
-			'cancel'             => __( 'RSVP cancelled. Anyone who now fits was moved up from the waiting list.', 'event-rsvp' ),
+			'cancel'             => __( 'RSVP cancelled, and emailed. Anyone who now fits was moved up from the waiting list.', 'event-rsvp' ),
 			'rsvp_not_confirmed' => __( 'Only confirmed guests can be checked in.', 'event-rsvp' ),
 			'rsvp_not_waiting'   => __( 'That person is no longer on the waiting list.', 'event-rsvp' ),
 		);
