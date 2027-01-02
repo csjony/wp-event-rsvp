@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Event RSVP: seats, waiting lists and check-in for WordPress</title>
+<meta name="description" content="Event RSVP is a WordPress plugin: guests reserve seats, full events keep a waiting list, and organisers check people in at the door. Try it here.">
+<meta name="theme-color" content="#e6e6fb">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 0a16 16 0 0 1 0 32H4a4 4 0 0 1-4-4V16A16 16 0 0 1 16 0z' fill='%231d1a2b'/%3E%3Cpath d='m9 16 5 5 9-10' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="northside/style.css">
+<link rel="stylesheet" href="form.css">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<header class="wrap bar">
+  <a class="mark" href="./">Event RSVP</a>
+  <a href="#wordpress">In WordPress</a>
+  <a href="https://github.com/csjony/wp-event-rsvp">Code</a>
+</header>
+<main class="wrap">
+  <h1 class="lead">A WordPress plugin that reserves seats, runs the waiting list and checks people in.</h1>
+  <div class="switch" role="group" aria-label="Whose view">
+    <button type="button" data-view="guest" aria-pressed="true">I'm a guest</button>
+    <button type="button" data-view="door" aria-pressed="false">I'm running the event</button>
+  </div>
+
+  <div class="app">
+    <nav class="list" aria-label="Events" id="list"></nav>
+    <section class="panel" id="panel" aria-live="polite"></section>
+  </div>
+  <p class="fine">The group and its guests are made up, and nothing you type leaves this page. This is a quick copy that follows the plugin's rules in your browser; every build checks its counts against the real plugin. <button type="button" class="link" id="reset">Start over</button></p>
+
+  <section class="real" id="wordpress">
+    <div>
+      <h2>Now try the real plugin</h2>
+      <p>WordPress itself starts inside your browser with the plugin and these same events. It takes 10 to 20 seconds, installs nothing, and starts fresh each time.</p>
+      <p class="real__go">
+        <a class="btn" href="https://playground.wordpress.net/?blueprint-url=https://csjony.github.io/wp-event-rsvp/blueprint.json">Open the group's site</a>
+        <a class="btn btn--line" href="https://playground.wordpress.net/?blueprint-url=https://csjony.github.io/wp-event-rsvp/blueprint-door.json">Open the attendee list</a>
+      </p>
+      <p><a href="event-rsvp.zip">Download the plugin</a> to use it on your own site.</p>
+    </div>
+    <a class="real__shot" href="shots/attendees.png"><img src="shots/attendees.png" width="1280" height="900" loading="lazy" alt="The attendee list in the WordPress dashboard: seats taken, people checked in and a check-in button beside each guest"></a>
+  </section>
+
+  <section class="steps">
+    <h2>Adding it to a site</h2>
+    <ol>
+      <li><b>Create the event</b>Give it a start time, a place and the number of seats.</li>
+      <li><b>Drop in the reply form</b>It is a block in the editor, and it takes on your theme's fonts and colours.</li>
+      <li><b>Let it run</b>Guests get an email with a cancel link. When a seat opens, the next person who fits moves up and hears about it.</li>
+    </ol>
+    <p>Two people can't take the last seat: seats are counted under a lock, and <a href="https://github.com/csjony/wp-event-rsvp/tree/main/tests">42 tests</a> run against real WordPress on every change.</p>
+  </section>
+</main>
+<footer class="wrap site-foot">Event RSVP is a portfolio project by Md. Jamshedul Hoque, built with AI-assisted engineering.</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

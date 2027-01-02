@@ -1,0 +1,58 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "meta": {
+    "title": "Event RSVP demo",
+    "author": "csjony",
+    "description": "The Event RSVP plugin with a made-up meetup group's events: one tonight with check-ins, one with seats left, one with a waiting list."
+  },
+  "landingPage": "/wp-admin/edit.php?post_type=rsvp_event&page=event-rsvp-attendees",
+  "preferredVersions": {
+    "php": "8.3",
+    "wp": "latest"
+  },
+  "features": {
+    "networking": true
+  },
+  "login": true,
+  "steps": [
+    {
+      "step": "setSiteOptions",
+      "options": {
+        "blogname": "Northside Tech Meetups",
+        "permalink_structure": "/%postname%/"
+      }
+    },
+    {
+      "step": "installTheme",
+      "themeData": {
+        "resource": "url",
+        "url": "https://csjony.github.io/wp-event-rsvp/northside.zip"
+      },
+      "options": {
+        "activate": true
+      }
+    },
+    {
+      "step": "installPlugin",
+      "pluginData": {
+        "resource": "url",
+        "url": "https://csjony.github.io/wp-event-rsvp/event-rsvp.zip"
+      },
+      "options": {
+        "activate": true
+      }
+    },
+    {
+      "step": "writeFile",
+      "path": "/wordpress/wp-content/mu-plugins/event-rsvp-demo-seed.php",
+      "data": {
+        "resource": "url",
+        "url": "https://csjony.github.io/wp-event-rsvp/demo-seed.php"
+      }
+    },
+    {
+      "step": "runPHP",
+      "code": "<?php require '/wordpress/wp-load.php'; event_rsvp_demo_seed();"
+    }
+  ]
+}
